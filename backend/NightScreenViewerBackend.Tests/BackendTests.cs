@@ -190,6 +190,27 @@ public class ProtocolTests
     }
 }
 
+public class OverlayOpacityTests
+{
+    [Fact]
+    public void GlowModesAreFullyOpaqueUnlessTheScreenIsDisabled()
+    {
+        var config = new EngineConfig
+        {
+            Opacity = 40,
+            Displays = new Dictionary<string, DisplaySettings> { ["own"] = new(true, 20), ["off"] = new(false) },
+        };
+        Assert.Equal(0.4, config.OverlayOpacity("any", Effect.None));
+        Assert.Equal(0.2, config.OverlayOpacity("own", Effect.None));
+        foreach (var effect in new[] { Effect.Mirror, Effect.Theater })
+        {
+            Assert.Equal(1, config.OverlayOpacity("any", effect));
+            Assert.Equal(1, config.OverlayOpacity("own", effect));
+            Assert.Equal(0, config.OverlayOpacity("off", effect));
+        }
+    }
+}
+
 public class EasingTests
 {
     [Fact]

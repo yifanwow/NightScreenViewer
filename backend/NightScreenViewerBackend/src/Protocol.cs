@@ -43,6 +43,15 @@ public sealed record EngineConfig
 
     public DisplaySettings ForDisplay(string id) =>
         Displays.TryGetValue(id, out var settings) ? settings : new DisplaySettings();
+
+    /// <summary>遮罩的不透明度（0–1）。光效模式下遮罩完全不透明：相邻屏幕显示光效，其余屏幕是纯黑。</summary>
+    public double OverlayOpacity(string id, Effect effect)
+    {
+        var settings = ForDisplay(id);
+        return !settings.Enabled ? 0
+            : effect != Effect.None ? 1
+            : Math.Clamp(settings.Opacity ?? Opacity, 0, 100) / 100.0;
+    }
 }
 
 public sealed record Command(

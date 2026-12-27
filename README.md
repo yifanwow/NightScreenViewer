@@ -75,6 +75,9 @@ Users can customize the opacity of the darkening overlay on the secondary screen
 - 镜像模式可调整模糊强度 √
 - 开启更顺滑：遮罩窗口提前备好，光效从暗处渐渐亮起 √
 
+#### *版本 - 1.4.1（12.27.26）*
+- 镜像 / 剧场模式下，没有光效的副屏变成纯黑 √
+
 ### 整体开发
 
 1. **阶段 1：设置和初步测试**
@@ -144,6 +147,9 @@ Users can customize the opacity of the darkening overlay on the secondary screen
 - Stream Deck plugin: a dial for the dimming level, keys for Dim / Mirror / Theater √
 - `--hidden` starts the app in the tray only √
 
+#### *Version - 1.4.1 (12.27.26)*
+- Screens without a glow turn fully black in mirror and theater mode √
+
 ### Over All Development
 
 1. **Phase 1: Setup and Initial Testing**
@@ -175,7 +181,7 @@ Users can customize the opacity of the darkening overlay on the secondary screen
 | 屏幕 | 每块副屏可以单独停用或设置变暗程度 |
 | 通知 | 自动触发或使用快捷键、托盘时，在主屏右上角提示，可关闭 |
 
-界面支持中文和英文。镜像 / 剧场模式只作用于主屏左右相邻的屏幕，亮度和镜像的模糊强度在主页调整；其他副屏仍按不透明度调暗。
+界面支持中文和英文。镜像 / 剧场模式只作用于主屏左右相邻的屏幕，亮度和镜像的模糊强度在主页调整；其余副屏变成纯黑（可在“屏幕”页停用）。
 
 默认快捷键（可在设置页修改或停用）：
 
@@ -216,7 +222,7 @@ npm test         # 前端，在 code 目录执行
 | Screens | Each secondary screen can be excluded or given its own dimming |
 | Notifications | Shown at the top right of the primary screen for automatic changes, hotkeys and tray actions; can be turned off |
 
-The interface is available in English and Chinese. Mirror and theater mode only affect the nearest screens left and right of the primary one, with brightness and mirror blur set on the home page. Other screens are dimmed as usual.
+The interface is available in English and Chinese. Mirror and theater mode only affect the nearest screens left and right of the primary one, with brightness and mirror blur set on the home page. All other screens turn fully black, unless disabled on the Screens page.
 
 Default hotkeys (change or disable them on the Settings page):
 

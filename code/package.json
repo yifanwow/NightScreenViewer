@@ -1,6 +1,6 @@
 {
   "name": "nightscreenviewer",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Dims your secondary monitors while the primary one is in full-screen use",
   "author": "Yifan Yu",
   "main": "main.js",
@@ -10,7 +10,7 @@
     "prestart": "npm run build:backend",
     "start": "electron .",
     "test": "node --test",
-    "predist": "npm run publish:backend",
+    "predist": "node scripts/clean-dist.js --rebuild && npm run publish:backend",
     "dist": "electron-builder --publish never",
     "postdist": "npm run clean",
     "clean": "node scripts/clean-dist.js"

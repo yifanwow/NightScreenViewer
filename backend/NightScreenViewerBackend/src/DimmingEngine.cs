@@ -125,11 +125,8 @@ internal sealed class DimmingEngine : IDisposable
     {
         foreach (var display in _displays.Where(d => !d.Primary))
         {
-            var settings = _config.ForDisplay(display.Id);
             var effect = _neighbours.ContainsKey(display.Id) ? _effect : Effect.None;
-            double target = !_active || !settings.Enabled ? 0
-                : effect != Effect.None ? 1
-                : Math.Clamp(settings.Opacity ?? _config.Opacity, 0, 100) / 100.0;
+            double target = _active ? _config.OverlayOpacity(display.Id, _effect) : 0;
 
             _overlays.TryGetValue(display.Id, out var overlay);
             if (overlay is not null && target > 0 && overlay.Effect != effect)

@@ -68,7 +68,7 @@ function describe() {
 }
 
 function renderHome() {
-  const { settings, active, effect, displays, error } = state;
+  const { settings, active, effect, error } = state;
   $('status').textContent = t(active ? STATUS[effect] : 'idle');
   $('statusNote').textContent = describe();
   $('statusNote').classList.toggle('error', Boolean(error));
@@ -76,9 +76,9 @@ function renderHome() {
   for (const button of $('modes').children) {
     button.ariaPressed = String(button.dataset.mode === settings.effect);
   }
-  // 光效只作用于主屏两侧的屏幕，还有其他副屏时变暗程度仍然有用
+  // 光效模式下其他副屏是纯黑，变暗程度只对自动触发“变暗”的程序还有用
   const glow = settings.effect !== 'none';
-  $('opacityRow').hidden = glow && displays.every((display) => display.primary || display.ambient);
+  $('opacityRow').hidden = glow && !(settings.auto && settings.apps.some((app) => app.mode === 'dim'));
   $('brightnessRow').hidden = !glow;
   $('blurRow').hidden = settings.effect !== 'mirror';
 }
