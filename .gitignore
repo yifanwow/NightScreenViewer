@@ -8,3 +8,4 @@ obj/
 .vs/
 code/backend/
 code/dist/
+streamdeck/dist/

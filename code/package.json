@@ -1,6 +1,6 @@
 {
   "name": "nightscreenviewer",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Dims your secondary monitors while the primary one is in full-screen use",
   "author": "Yifan Yu",
   "main": "main.js",

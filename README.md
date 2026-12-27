@@ -140,6 +140,10 @@ Users can customize the opacity of the darkening overlay on the secondary screen
 - Adjustable blur strength in mirror mode √
 - Smoother start: overlay windows are prepared in advance and the glow rises out of the dark √
 
+#### *Version - 1.4.0 (12.27.26)*
+- Stream Deck plugin: a dial for the dimming level, keys for Dim / Mirror / Theater √
+- `--hidden` starts the app in the tray only √
+
 ### Over All Development
 
 1. **Phase 1: Setup and Initial Testing**
@@ -221,6 +225,17 @@ Default hotkeys (change or disable them on the Settings page):
 | `Ctrl+Alt+D` | Dimming on / off |
 | `Ctrl+Alt+N` | Auto mode on / off |
 | `Ctrl+Alt+PageUp` / `PageDown` | Darker / lighter |
+
+### Stream Deck
+
+`streamdeck/build.ps1` creates `streamdeck/dist/*.streamDeckPlugin`; double-click it to install.
+
+| Action | What it does |
+|---|---|
+| Dimming level (dial, Stream Deck +) | Turn to adjust, starting from 0 when dimming is off; turning down to 0 switches it off. Press to switch dimming on / off, restoring the last level |
+| Dim / Mirror / Theater (keys) | Switch the mode on or off; only one is active at a time |
+
+If the app is not running, using an action starts it in the background (run version 1.4.0 or later once by hand first, so the plugin knows where it is).
 
 Closing the window keeps the app in the system tray; use Quit in the tray menu to exit. Settings are stored in `%APPDATA%\nightscreenviewer\settings.json`.
 

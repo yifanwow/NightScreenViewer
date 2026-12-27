@@ -1,13 +1,17 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
+const fs = require('fs');
 const path = require('path');
 const { Backend } = require('./backend');
 const { createTray } = require('./tray');
 const { registerHotkeys, suspendHotkeys } = require('./hotkeys');
+const { RemoteServer, Dial } = require('./remote');
 const { load, save, normalize, normalizeExe } = require('./settings');
 const { resolveLanguage, translate } = require('./i18n');
 
 const OPACITY_STEP = 5;
 const SAVE_DELAY_MS = 300;
+const DEFAULT_OPACITY = 50;
+const HIDDEN_ARG = '--hidden'; // 只启动到托盘，不打开窗口
 const LINKS = {
   github: 'https://github.com/yifanwow/NightScreenViewer',
   website: 'https://yifanovo.com'
@@ -50,6 +54,7 @@ const getState = () => ({ settings, ...runtime, language: getLanguage(), version
 function publish() {
   mainWindow?.webContents.send('state', getState());
   tray?.update(getState(), t);
+  remote.publish({ mode: currentMode(), opacity: settings.opacity, auto: settings.auto });
 }
 
 function sendConfig() {
@@ -109,6 +114,47 @@ function setAutoWithNotice(auto) {
 function stepOpacity(step) {
   updateSettings({ opacity: settings.opacity + step });
   notify(t('noticeOpacity', { value: settings.opacity }), '', 'dim');
+}
+
+// 手动模式直接看设定而不等后端确认，连续操作时才不会用到旧状态
+function currentMode() {
+  if (settings.auto) return runtime.active ? modeOf(runtime.effect) : null;
+  return runtime.manual ? modeOf(settings.effect) : null;
+}
+
+// mode 为 null 表示关闭
+function setMode(mode, opacity = settings.opacity) {
+  runtime.manual = mode !== null;
+  const patch = { auto: false, opacity };
+  // 关闭时不能带 effect：updateSettings 会把选择镜像 / 剧场当成要打开
+  if (mode !== null) patch.effect = mode === 'dim' ? 'none' : mode;
+  updateSettings(patch);
+}
+
+// Stream Deck 的操作。设备上能直接看到结果，所以不弹通知
+const dial = new Dial();
+const remote = new RemoteServer(({ type, mode, delta }) => {
+  const current = currentMode();
+  if (type === 'toggle') {
+    dial.reset();
+    // 上次的值是 0 时遮罩看不见，改用默认值
+    setMode(current === mode ? null : mode, settings.opacity || DEFAULT_OPACITY);
+    return;
+  }
+  const on = current === 'dim';
+  const next = dial.turn(on, settings.opacity, delta);
+  if (on && next.on) updateSettings({ opacity: next.opacity });
+  else if (on || next.on) setMode(next.on ? 'dim' : null, next.opacity);
+});
+
+// 告诉插件本程序装在哪里，它可以在没运行时启动；写入动作本身也通知它可以连接了
+function announce() {
+  if (!app.isPackaged) return;
+  try {
+    fs.writeFileSync(path.join(app.getPath('userData'), 'control.json'), JSON.stringify({ exe: process.execPath }));
+  } catch (error) {
+    console.error('Could not write control.json:', error.message);
+  }
 }
 
 const actions = {
@@ -226,11 +272,14 @@ ipcMain.handle('browse-app', async () => {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', showWindow);
+  app.on('second-instance', (_event, argv) => {
+    if (!argv.includes(HIDDEN_ARG)) showWindow();
+  });
   app.on('window-all-closed', () => {}); // 没有窗口时继续留在托盘
   app.on('will-quit', () => {
     saveNow();
     suspendHotkeys();
+    remote.stop();
     backend.stop();
   });
   app.whenReady().then(() => {
@@ -244,9 +293,10 @@ if (!app.requestSingleInstanceLock()) {
       setAuto: setAutoWithNotice,
       quit: () => app.quit()
     });
-    createWindow();
+    if (!process.argv.includes(HIDDEN_ARG)) createWindow();
     applyHotkeys();
     backend.start();
     publish();
+    remote.start(announce);
   });
 }

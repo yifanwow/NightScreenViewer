@@ -1,0 +1,111 @@
+{
+  "SDKVersion": 2,
+  "UUID": "com.yifanovo.nightscreenviewer",
+  "Name": "Night Screen Viewer",
+  "Description": "用旋钮和按钮控制 NightScreenViewer：遮罩深浅，遮罩 / 镜像 / 剧场模式",
+  "Author": "Yifan Yu",
+  "Version": "1.0.0.0",
+  "Icon": "images/plugin",
+  "Category": "Night Screen Viewer",
+  "CategoryIcon": "images/dim-list",
+  "CodePath": "NsvPlugin.exe",
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Software": {
+    "MinimumVersion": "6.4"
+  },
+  "Actions": [
+    {
+      "UUID": "com.yifanovo.nightscreenviewer.dial",
+      "Name": "遮罩深浅",
+      "Tooltip": "转动调整副屏遮罩，按下开关",
+      "Icon": "images/dim-list",
+      "Controllers": [
+        "Encoder"
+      ],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": false,
+      "Encoder": {
+        "layout": "$B1",
+        "Icon": "images/dim-on",
+        "TriggerDescription": {
+          "Rotate": "调整遮罩深浅",
+          "Push": "开启 / 关闭遮罩"
+        }
+      },
+      "States": [
+        {
+          "Image": "images/dim-on",
+          "Title": "遮罩"
+        }
+      ]
+    },
+    {
+      "UUID": "com.yifanovo.nightscreenviewer.dim",
+      "Name": "遮罩模式",
+      "Tooltip": "开启 / 关闭遮罩",
+      "Icon": "images/dim-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "images/dim-off",
+          "Name": "关"
+        },
+        {
+          "Image": "images/dim-on",
+          "Name": "开"
+        }
+      ]
+    },
+    {
+      "UUID": "com.yifanovo.nightscreenviewer.mirror",
+      "Name": "镜像模式",
+      "Tooltip": "开启 / 关闭镜像",
+      "Icon": "images/mirror-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "images/mirror-off",
+          "Name": "关"
+        },
+        {
+          "Image": "images/mirror-on",
+          "Name": "开"
+        }
+      ]
+    },
+    {
+      "UUID": "com.yifanovo.nightscreenviewer.theater",
+      "Name": "剧场模式",
+      "Tooltip": "开启 / 关闭剧场",
+      "Icon": "images/theater-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "images/theater-off",
+          "Name": "关"
+        },
+        {
+          "Image": "images/theater-on",
+          "Name": "开"
+        }
+      ]
+    }
+  ]
+}
