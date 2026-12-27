@@ -27,7 +27,9 @@ internal sealed class DimmingEngine : IDisposable
     private IReadOnlyDictionary<string, Side> _neighbours;
 
     private EngineConfig _config = new();
-    private bool _autoActive;
+    private readonly ToastWindow _toast = new();
+    private Effect? _autoEffect; // 自动模式当前触发的效果，null 表示未触发
+    private Effect _effect;
     private int _misses;
     private bool _active;
     private string? _app;
@@ -60,10 +62,14 @@ internal sealed class DimmingEngine : IDisposable
         {
             case "config" when command.Config is { } config:
                 if (!config.Auto)
-                    _autoActive = false;
+                    _autoEffect = null;
                 _config = config;
                 Evaluate(isTick: false);
                 SyncOverlays(AdjustFadeMs);
+                break;
+            case "notify" when command.Title is { } title:
+                if (_displays.FirstOrDefault(d => d.Primary) is { } primary)
+                    _toast.Show(title, command.Body ?? "", command.Icon, primary.Bounds);
                 break;
             case "listApps":
                 _output.Send(new { type = "apps", apps = WindowInspector.ListApps() });
@@ -82,22 +88,25 @@ internal sealed class DimmingEngine : IDisposable
 
         if (_config.Auto)
         {
-            if (AutoRule.Matches(_config, foreground))
+            if (AutoRule.Match(_config, foreground) is { } matched)
             {
                 _misses = 0;
-                _autoActive = true;
+                _autoEffect = matched;
                 _app = foreground!.Exe;
             }
-            else if (_autoActive && isTick && ++_misses >= ExitTicks)
+            else if (_autoEffect is not null && isTick && ++_misses >= ExitTicks)
             {
-                _autoActive = false;
+                _autoEffect = null;
             }
         }
 
-        bool active = _config.Auto ? _autoActive : _config.Manual;
-        if (active != _active)
+        bool active = _config.Auto ? _autoEffect is not null : _config.Manual;
+        // 淡出时保持原来的效果
+        var effect = !active ? _effect : _autoEffect ?? _config.Effect;
+        if (active != _active || effect != _effect)
         {
             _active = active;
+            _effect = effect;
             _misses = 0;
             SyncOverlays(_config.FadeMs);
             SendState();
@@ -112,7 +121,7 @@ internal sealed class DimmingEngine : IDisposable
         foreach (var display in _displays.Where(d => !d.Primary))
         {
             var settings = _config.ForDisplay(display.Id);
-            var effect = _neighbours.ContainsKey(display.Id) ? _config.Effect : Effect.None;
+            var effect = _neighbours.ContainsKey(display.Id) ? _effect : Effect.None;
             double target = !_active || !settings.Enabled ? 0
                 : effect != Effect.None ? 1
                 : Math.Clamp(settings.Opacity ?? _config.Opacity, 0, 100) / 100.0;
@@ -217,8 +226,13 @@ internal sealed class DimmingEngine : IDisposable
         }),
     });
 
-    private void SendState() =>
-        _output.Send(new { type = "state", active = _active, app = _active && _config.Auto ? _app : null });
+    private void SendState() => _output.Send(new
+    {
+        type = "state",
+        active = _active,
+        effect = _effect,
+        app = _active && _config.Auto ? _app : null,
+    });
 
     public void Dispose()
     {
@@ -228,6 +242,7 @@ internal sealed class DimmingEngine : IDisposable
         _poll.Dispose();
         _animation.Dispose();
         _ambient.Update(null, [], 0);
+        _toast.Dispose();
         foreach (var overlay in _overlays.Values.Concat(_retiring))
             overlay.Dispose();
     }

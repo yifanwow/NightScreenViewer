@@ -14,7 +14,7 @@ Users can customize the opacity of the darkening overlay on the secondary screen
 
 ## 功能特点
 
-- **自动检测**：自动检测指定应用程序何时在主显示器上进入全屏模式。
+- **自动检测**：检测主显示器上的程序，全屏时或使用时自动启动；每个程序可以指定自己的模式（变暗 / 镜像 / 剧场 / 不触发）。
 - **可调透明度**：用户可以调整应用于辅助屏幕的暗遮罩的透明度，以确保舒适和可见性。
 - **聚焦切换遮罩层级**：在遮罩模式下，如果用户聚焦的软件界面处于遮罩下方，则会自动调整优先级；当用户的聚焦重新回到主屏幕时候，则将遮罩的层级调至最先。  
 - **手动模式**：用户可以手动打开并关闭和调整暗遮罩。
@@ -22,7 +22,7 @@ Users can customize the opacity of the darkening overlay on the secondary screen
 
 ## Features
 
-- **Automatic Detection**: Automatically detects when a specified application goes into full-screen mode on the primary monitor.
+- **Automatic Detection**: Starts when an app on the primary monitor is full-screen, or simply in use. Each app can have its own mode (dim / mirror / theater / never).
 - **Adjustable Opacity**: Users can adjust the opacity of the dark overlay applied to secondary screens to ensure comfort and visibility according to their preferences.
 - **Automatic Switch Overlay Level**: In overlay mode, if the user focuses on a software interface that is beneath the overlay, the priority will be automatically adjusted; when the user's focus returns to the primary screen, the overlay's level will be adjusted to the forefront.  
 - **Best user experience**: Always trying to do better.
@@ -63,6 +63,13 @@ Users can customize the opacity of the darkening overlay on the secondary screen
 - 状态变化动画改为按时间平滑过渡，时长可调 √
 - 镜像模式与剧场模式完成 √
 - 修复混合缩放多屏下遮罩尺寸错误、退出后遮罩残留、自动模式漏判等问题 √
+
+#### *版本 - 1.2.0（12.27.26）*
+- 每个程序可指定模式，全屏或窗口状态都能触发 √
+- 全新界面，支持中文和英文 √
+- 主屏右上角通知 √
+- 降低资源占用：托盘待机内存减少约三分之二，画面静止时光效不再重绘 √
+- 打包后自动清理旧版本 √
 
 ### 整体开发
 
@@ -118,6 +125,13 @@ Users can customize the opacity of the darkening overlay on the secondary screen
 - Mirror mode and theater mode finished √
 - Fixed wrong overlay size with mixed display scaling, overlays left behind after exit, and missed full-screen changes in auto mode √
 
+#### *Version - 1.2.0 (12.27.26)*
+- Each app can have its own mode, triggered full-screen or windowed √
+- New interface in English and Chinese √
+- Notifications at the top right of the primary screen √
+- Lower resource usage: about two thirds less memory in the tray, and glow effects stop redrawing while the picture is still √
+- Older builds are removed after packaging √
+
 ### Over All Development
 
 1. **Phase 1: Setup and Initial Testing**
@@ -142,14 +156,16 @@ Users can customize the opacity of the darkening overlay on the secondary screen
 
 | 功能 | 说明 |
 |---|---|
-| 开关 | 手动开启或关闭调暗；手动操作会关闭自动模式 |
-| Auto | 主显示器上的应用进入全屏时自动调暗，退出后恢复 |
-| Mirror Mode | 主屏画面的模糊倒影像光一样映在左右相邻的屏幕上，越远越暗，到屏幕中间基本全黑 |
-| Theater Mode | 主屏边缘的颜色向左右相邻的屏幕发散，越远越暗 |
+| 变暗 | 副屏盖上黑色遮罩，程度可调 |
+| 镜像 | 主屏画面的模糊倒影像光一样映在左右相邻的屏幕上，越远越暗，到屏幕中间基本全黑 |
+| 剧场 | 只取主屏边缘的颜色，向左右相邻的屏幕横向发散，渐暗到最远端 |
+| 自动 | 主屏上的程序全屏时（或使用时）启动对应的模式，离开后恢复 |
+| 屏幕 | 每块副屏可以单独停用或设置变暗程度 |
+| 通知 | 自动触发或使用快捷键、托盘时，在主屏右上角提示，可关闭 |
 
-镜像 / 剧场模式只作用于主屏左右相邻的屏幕，亮度在设置中调整；其他副屏仍按不透明度调暗。
+界面支持中文和英文。镜像 / 剧场模式只作用于主屏左右相邻的屏幕，亮度在主页调整；其他副屏仍按不透明度调暗。
 
-默认快捷键（可在 Setting 页面修改或停用）：
+默认快捷键（可在设置页修改或停用）：
 
 | 快捷键 | 作用 |
 |---|---|
@@ -157,7 +173,7 @@ Users can customize the opacity of the darkening overlay on the secondary screen
 | `Ctrl+Alt+N` | 开启 / 关闭自动模式 |
 | `Ctrl+Alt+PageUp` / `PageDown` | 更暗 / 更亮 |
 
-关闭窗口后程序会留在系统托盘，从托盘菜单选择 Quit 退出。设置保存在 `%APPDATA%\nightscreenviewer\settings.json`。
+关闭窗口后程序会留在系统托盘，从托盘菜单选择“退出”。设置保存在 `%APPDATA%\nightscreenviewer\settings.json`。
 
 ## 安装
 
@@ -167,7 +183,7 @@ Users can customize the opacity of the darkening overlay on the secondary screen
 cd code
 npm install
 npm start        # 自动编译并启动后端
-npm run dist     # 生成安装包到 code/dist（已内置 .NET 运行时）
+npm run dist     # 生成安装包到 code/dist/<版本号>，并清理旧版本
 ```
 
 运行测试：
@@ -179,16 +195,18 @@ npm test         # 前端，在 code 目录执行
 
 ## Usage
 
-| Control | What it does |
+| Feature | What it does |
 |---|---|
-| Switch | Turns dimming on or off by hand; this also turns auto mode off |
-| Auto | Dims while an app on the primary monitor is full-screen |
-| Mirror Mode | A blurred reflection of the primary screen lights the near side of the screens beside it and fades to black around their middle |
-| Theater Mode | The edge colors of the primary screen glow onto the screens beside it |
+| Dim | Covers the secondary screens with an adjustable dark overlay |
+| Mirror | A blurred reflection of the primary screen lights the near side of the screens beside it and fades to black around their middle |
+| Theater | Only the edge colors of the primary screen spread sideways, fading out at the far end |
+| Auto | Starts the matching mode while an app on the primary monitor is full-screen (or in use), and restores afterwards |
+| Screens | Each secondary screen can be excluded or given its own dimming |
+| Notifications | Shown at the top right of the primary screen for automatic changes, hotkeys and tray actions; can be turned off |
 
-Mirror and theater mode only affect the nearest screens left and right of the primary one, with their brightness set in the settings. Other screens are dimmed as usual.
+The interface is available in English and Chinese. Mirror and theater mode only affect the nearest screens left and right of the primary one, with their brightness set on the home page. Other screens are dimmed as usual.
 
-Default hotkeys (change or disable them on the Setting page):
+Default hotkeys (change or disable them on the Settings page):
 
 | Hotkey | Action |
 |---|---|
@@ -206,7 +224,7 @@ Requires Windows 10 / 11, [Node.js](https://nodejs.org) 22+ and the [.NET 8 SDK]
 cd code
 npm install
 npm start        # builds and starts the backend automatically
-npm run dist     # creates an installer in code/dist (.NET runtime included)
+npm run dist     # creates an installer in code/dist/<version> and removes older ones
 ```
 
 Running the tests:

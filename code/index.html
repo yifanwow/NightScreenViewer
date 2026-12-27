@@ -2,55 +2,131 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Night Screen Viewer</title>
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="forcheck.css">
-  <link rel="stylesheet" href="mirrorFunction.css">
 </head>
 <body>
-  <div class="container home">
-    <h1>Night Screen Viewer</h1>
-    <div class="toggle-container">
-      <div class="checkbox-wrapper-5">
-        <div class="check">
-          <input id="toggle" type="checkbox" aria-label="Dim screens">
-          <label for="toggle"></label>
+  <svg hidden>
+    <symbol id="i-home" viewBox="0 0 20 20"><rect x="6.5" y="5" width="7" height="10" rx="1.5"/><path d="M3.5 7v6M16.5 7v6"/></symbol>
+    <symbol id="i-auto" viewBox="0 0 20 20"><path d="M11 3 5.5 11H10l-1 6 5.5-8H10z"/></symbol>
+    <symbol id="i-screens" viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="10" rx="2"/><path d="M7.5 17h5"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 20 20"><path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 20 20"><path d="m6 6 8 8M14 6l-8 8"/></symbol>
+  </svg>
+
+  <div class="titlebar"></div>
+  <nav>
+    <div class="brand">
+      <img src="IMG/logo/nsv_logo_img.png" alt="">
+      <span>Night Screen<br>Viewer</span>
+    </div>
+    <button data-page="home"><svg><use href="#i-home"/></svg><span data-text="navHome"></span></button>
+    <button data-page="auto"><svg><use href="#i-auto"/></svg><span data-text="navAuto"></span></button>
+    <button data-page="screens"><svg><use href="#i-screens"/></svg><span data-text="navScreens"></span></button>
+    <button data-page="settings"><svg><use href="#i-settings"/></svg><span data-text="navSettings"></span></button>
+    <small id="version"></small>
+  </nav>
+
+  <main>
+    <section id="home">
+      <header class="hero">
+        <div>
+          <h1 id="status"></h1>
+          <p id="statusNote"></p>
+        </div>
+        <input type="checkbox" class="switch large" id="toggle" data-label="dimSwitch">
+      </header>
+      <div class="modes" id="modes">
+        <button data-mode="none">
+          <span class="scene dim"><i></i><i></i><i></i></span>
+          <strong data-text="dim"></strong><small data-text="dimNote"></small>
+        </button>
+        <button data-mode="mirror">
+          <span class="scene mirror"><i></i><i></i><i></i></span>
+          <strong data-text="mirror"></strong><small data-text="mirrorNote"></small>
+        </button>
+        <button data-mode="theater">
+          <span class="scene theater"><i></i><i></i><i></i></span>
+          <strong data-text="theater"></strong><small data-text="theaterNote"></small>
+        </button>
+      </div>
+      <div class="card">
+        <label class="row" id="opacityRow">
+          <span data-text="opacity"></span>
+          <input type="range" id="opacity" min="0" max="100">
+          <output id="opacityValue"></output>
+        </label>
+        <label class="row" id="brightnessRow">
+          <span data-text="brightness"></span>
+          <input type="range" id="ambientBrightness" min="10" max="100">
+          <output id="ambientBrightnessValue"></output>
+        </label>
+      </div>
+    </section>
+
+    <section id="auto">
+      <h1 data-text="navAuto"></h1>
+      <div class="card">
+        <label class="row">
+          <span><b data-text="autoMode"></b><small data-text="autoNote"></small></span>
+          <input type="checkbox" class="switch" id="autoMode">
+        </label>
+        <label class="row">
+          <span><b data-text="anyFullscreen"></b><small data-text="anyFullscreenNote"></small></span>
+          <input type="checkbox" class="switch" id="autoFullscreen">
+        </label>
+      </div>
+      <h2 data-text="apps"></h2>
+      <div class="card">
+        <div id="apps"></div>
+        <div class="row add">
+          <select id="runningApps" data-label="addApp"></select>
+          <button class="button" id="browse" data-text="browse"></button>
         </div>
       </div>
-      <button id="auto" class="button button-off">Auto: Off</button>
-    </div>
+    </section>
 
-    <div>
-      <div class="checkbox-wrapper-47">
-        <input type="checkbox" id="theater" data-effect="theater">
-        <label for="theater" title="The edges of the main screen glow onto the screens beside it">Theater Mode</label>
-      </div>
-      <div class="checkbox-wrapper-47">
-        <input type="checkbox" id="mirror" data-effect="mirror">
-        <label for="mirror" title="A blurred reflection of the main screen that fades out across the screens beside it">Mirror Mode</label>
-      </div>
-    </div>
+    <section id="screens">
+      <h1 data-text="navScreens"></h1>
+      <div class="map" id="map"></div>
+      <div class="card" id="displays"></div>
+    </section>
 
-    <div class="input-container" id="opacityControls">
-      <button id="decrease" class="button1" aria-label="Decrease opacity">
-        <svg viewBox="0 0 24 24" fill="none">
-          <path d="M12 2C6.49 2 2 6.49 2 12C2 17.51 6.49 22 12 22C17.51 22 22 17.51 22 12C22 6.49 17.51 2 12 2ZM15.92 12.75H7.92C7.51 12.75 7.17 12.41 7.17 12C7.17 11.59 7.51 11.25 7.92 11.25H15.92C16.33 11.25 16.67 11.59 16.67 12C16.67 12.41 16.34 12.75 15.92 12.75Z" fill="currentColor"></path>
-        </svg>
-      </button>
-      <input type="range" id="opacity" min="0" max="100" value="50">
-      <button id="increase" class="button1" aria-label="Increase opacity">
-        <svg viewBox="0 0 24 24" fill="none">
-          <path fill-rule="evenodd" clip-rule="evenodd" d="M13 9C13 8.44772 12.5523 8 12 8C11.4477 8 11 8.44772 11 9V11H9C8.44772 11 8 11.4477 8 12C8 12.5523 8.44772 13 9 13H11V15C11 15.5523 11.4477 16 12 16C12.5523 16 13 15.5523 13 15V13H15C15.5523 13 16 12.5523 16 12C16 11.4477 15.5523 11 15 11H13V9ZM2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12Z" fill="currentColor"></path>
-        </svg>
-      </button>
-    </div>
-    <label for="opacity">Opacity: <span id="opacityValue">50%</span></label>
-    <p id="status" class="status"></p>
-  </div>
-  <img src="./IMG/logo/nsv_logo_img.png" class="bottom-right-logo" alt="">
-  <script src="slider.js"></script>
+    <section id="settings">
+      <h1 data-text="navSettings"></h1>
+      <div class="card">
+        <div class="row">
+          <span><b data-text="language"></b></span>
+          <div id="language"></div>
+        </div>
+        <label class="row">
+          <span><b data-text="notifications"></b><small data-text="notificationsNote"></small></span>
+          <input type="checkbox" class="switch" id="notifications">
+        </label>
+        <label class="row">
+          <span><b data-text="fade"></b></span>
+          <input type="range" id="fadeMs" min="0" max="3000" step="100">
+          <output id="fadeMsValue"></output>
+        </label>
+      </div>
+      <h2 data-text="hotkeys"></h2>
+      <p class="note" data-text="hotkeysNote"></p>
+      <div class="card" id="hotkeys"></div>
+      <h2 data-text="about"></h2>
+      <div class="card">
+        <div class="row">
+          <span><b>Yifan Yu</b><small>Always believe that tech should make life better.</small></span>
+          <button class="button" data-link="website" data-text="website"></button>
+          <button class="button" data-link="github">GitHub</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="i18n.js"></script>
+  <script src="accelerator.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

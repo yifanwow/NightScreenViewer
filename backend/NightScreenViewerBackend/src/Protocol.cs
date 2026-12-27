@@ -7,15 +7,18 @@ namespace NightScreenViewerBackend;
 // 前后端协议：stdin / stdout 上每行一条 JSON。
 // 前端 -> 后端： {"type":"config","config":{...}}   完整配置，可重复发送
 //                {"type":"listApps"}
+//                {"type":"notify","title":"...","body":"...","icon":"mirror"}
 // 后端 -> 前端： displays / state / apps / error
 
 public enum Effect { None, Mirror, Theater }
 
-public enum RuleMode { All, Include, Exclude }
+/// <summary>某个程序触发时使用的模式；Off 表示遇到它时不要变暗。</summary>
+public enum AppMode { Dim, Mirror, Theater, Off }
 
 public enum AppTrigger { Fullscreen, Focus }
 
-public sealed record AppRule(string Exe, AppTrigger Trigger = AppTrigger.Fullscreen);
+public sealed record AppRule(
+    string Exe, AppTrigger Trigger = AppTrigger.Fullscreen, AppMode Mode = AppMode.Dim);
 
 /// <param name="Opacity">null 表示跟随全局不透明度。</param>
 public sealed record DisplaySettings(bool Enabled = true, int? Opacity = null);
@@ -28,7 +31,9 @@ public sealed record EngineConfig
     public Effect Effect { get; init; }
     public int AmbientBrightness { get; init; } = 60;
     public int FadeMs { get; init; } = 600;
-    public RuleMode RuleMode { get; init; }
+
+    /// <summary>自动模式下，没有单独设置的程序全屏时也触发。</summary>
+    public bool AutoFullscreen { get; init; } = true;
     public IReadOnlyList<AppRule> Apps { get; init; } = [];
     public IReadOnlyDictionary<string, DisplaySettings> Displays { get; init; } =
         new Dictionary<string, DisplaySettings>();
@@ -37,7 +42,9 @@ public sealed record EngineConfig
         Displays.TryGetValue(id, out var settings) ? settings : new DisplaySettings();
 }
 
-public sealed record Command(string Type, EngineConfig? Config = null);
+public sealed record Command(
+    string Type, EngineConfig? Config = null,
+    string? Title = null, string? Body = null, ToastIcon Icon = ToastIcon.Off);
 
 public static class Protocol
 {
@@ -73,5 +80,6 @@ public sealed class MessageWriter(Stream stream)
         }
     }
 
-    public void Error(string message) => Send(new { type = "error", message });
+    /// <param name="code">前端据此显示翻译后的说明。</param>
+    public void Error(string message, string? code = null) => Send(new { type = "error", code, message });
 }

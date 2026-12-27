@@ -2,7 +2,8 @@
 const fs = require('fs');
 
 const EFFECTS = ['none', 'mirror', 'theater'];
-const RULE_MODES = ['all', 'include', 'exclude'];
+const LANGUAGES = ['system', 'zh', 'en'];
+const APP_MODES = ['dim', 'mirror', 'theater', 'off'];
 const TRIGGERS = ['fullscreen', 'focus'];
 
 const DEFAULT_HOTKEYS = {
@@ -34,7 +35,9 @@ function normalizeApps(value) {
   const apps = new Map();
   for (const app of Array.isArray(value) ? value : []) {
     const exe = normalizeExe(app?.exe);
-    if (exe && !apps.has(exe)) apps.set(exe, { exe, trigger: oneOf(app.trigger, TRIGGERS) });
+    if (exe && !apps.has(exe)) {
+      apps.set(exe, { exe, trigger: oneOf(app.trigger, TRIGGERS), mode: oneOf(app.mode, APP_MODES) });
+    }
   }
   return [...apps.values()];
 }
@@ -60,15 +63,25 @@ function normalizeHotkeys(value) {
   return hotkeys;
 }
 
+// 1.1 用一个全局的 ruleMode 解释程序列表，现在每个程序有自己的模式
+function migrate({ ruleMode, ...raw }) {
+  if (ruleMode === undefined) return raw;
+  const mode = ruleMode === 'exclude' ? 'off' : raw.effect === 'none' ? 'dim' : raw.effect;
+  const apps = ruleMode === 'all' || !Array.isArray(raw.apps) ? [] : raw.apps;
+  return { ...raw, autoFullscreen: ruleMode !== 'include', apps: apps.map((app) => ({ ...app, mode })) };
+}
+
 function normalize(value) {
-  const raw = isObject(value) ? value : {};
+  const raw = migrate(isObject(value) ? value : {});
   return {
     auto: raw.auto === true,
     opacity: integer(raw.opacity, 0, 100, 50),
     effect: oneOf(raw.effect, EFFECTS),
     ambientBrightness: integer(raw.ambientBrightness, 10, 100, 60),
     fadeMs: integer(raw.fadeMs, 0, 3000, 600),
-    ruleMode: oneOf(raw.ruleMode, RULE_MODES),
+    autoFullscreen: raw.autoFullscreen !== false,
+    language: oneOf(raw.language, LANGUAGES),
+    notifications: raw.notifications !== false,
     apps: normalizeApps(raw.apps),
     displays: normalizeDisplays(raw.displays),
     hotkeys: normalizeHotkeys(raw.hotkeys)

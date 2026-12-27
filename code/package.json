@@ -1,17 +1,19 @@
 {
   "name": "nightscreenviewer",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Dims your secondary monitors while the primary one is in full-screen use",
   "author": "Yifan Yu",
   "main": "main.js",
   "scripts": {
     "build:backend": "dotnet build ../backend/NightScreenViewerBackend -c Release -v quiet --nologo",
-    "publish:backend": "dotnet publish ../backend/NightScreenViewerBackend -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o backend",
+    "publish:backend": "dotnet publish ../backend/NightScreenViewerBackend -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PublishReadyToRun=true -p:DebugType=none -o backend",
     "prestart": "npm run build:backend",
     "start": "electron .",
     "test": "node --test",
     "predist": "npm run publish:backend",
-    "dist": "electron-builder --publish never"
+    "dist": "electron-builder --publish never",
+    "postdist": "npm run clean",
+    "clean": "node scripts/clean-dist.js"
   },
   "build": {
     "appId": "com.yifanovo.nightscreenviewer",
@@ -38,7 +40,7 @@
       "icon": "IMG/logo/logo.png"
     },
     "directories": {
-      "output": "dist"
+      "output": "dist/${version}"
     }
   },
   "devDependencies": {

@@ -10,9 +10,11 @@ public sealed record AmbientTarget(IntPtr Window, Side Side, Effect Effect);
 /// </summary>
 internal sealed class AmbientSession(MessageWriter output)
 {
-    private const int FrameMs = 33;
+    private const int FrameMs = 40; // 25 fps，重度模糊的光效看不出与更高帧率的区别
+    private const int IdleWaitMs = 250; // 画面静止时的等待时间，有新画面会立即唤醒
+    private const float Settled = 0.4f; // 与目标相差不到半个灰阶即视为静止
     private const int RetryMs = 500;
-    private const float Smoothing = 0.25f; // 每帧向新画面靠近的比例，避免闪烁
+    private const float Smoothing = 0.3f; // 每帧向新画面靠近的比例，避免闪烁
 
     private sealed record Job(string DeviceName, AmbientTarget[] Targets, float Brightness);
 
@@ -58,7 +60,7 @@ internal sealed class AmbientSession(MessageWriter output)
                 if (!reported && !IsTransient(ex))
                 {
                     reported = true;
-                    output.Error($"Screen capture failed: {ex.Message}");
+                    output.Error($"Screen capture failed: {ex.Message}", "capture");
                 }
                 Thread.Sleep(RetryMs);
             }
@@ -73,18 +75,21 @@ internal sealed class AmbientSession(MessageWriter output)
         using var capture = new ScreenCapture(deviceName);
         int width = capture.Width, height = capture.Height;
         var current = new float[width * height * 3];
+        var temp = new float[current.Length];
         var pixels = new byte[width * height * 4];
         var surfaces = new Dictionary<IntPtr, AmbientSurface>();
         float[]? latest = null; // 未模糊的最新画面，切换效果时用来重新模糊
         float[]? wanted = null;
         int radius = 0;
+        bool settled = false;
+        Job? drawn = null;
         try
         {
             while (_job is { } job && job.DeviceName == deviceName)
             {
                 long started = Environment.TickCount64;
 
-                var frame = capture.TryGetFrame(FrameMs);
+                var frame = capture.TryGetFrame(settled && job == drawn ? IdleWaitMs : 0);
                 if (frame is not null)
                 {
                     latest = frame;
@@ -97,22 +102,34 @@ internal sealed class AmbientSession(MessageWriter output)
                 {
                     radius = newRadius;
                     bool first = wanted is null;
-                    wanted = (float[])latest.Clone();
-                    AmbientImage.Blur(wanted, width, height, radius);
+                    wanted ??= new float[latest.Length];
+                    latest.CopyTo(wanted, 0);
+                    AmbientImage.Blur(wanted, temp, width, height, radius);
                     if (first)
                         wanted.CopyTo(current, 0); // 第一帧直接显示
+                    settled = false;
                 }
 
-                foreach (var stale in surfaces.Keys.Except(job.Targets.Select(t => t.Window)).ToList())
+                if (job != drawn)
                 {
-                    surfaces.Remove(stale, out var surface);
-                    surface!.Dispose();
+                    foreach (var stale in surfaces.Keys.Except(job.Targets.Select(t => t.Window)).ToList())
+                    {
+                        surfaces.Remove(stale, out var surface);
+                        surface!.Dispose();
+                    }
                 }
 
-                if (wanted is not null)
+                // 画面和设置都没变时什么都不用画
+                if (wanted is not null && !(settled && job == drawn))
                 {
+                    settled = true;
                     for (int i = 0; i < current.Length; i++)
-                        current[i] += (wanted[i] - current[i]) * Smoothing;
+                    {
+                        float delta = wanted[i] - current[i];
+                        current[i] += delta * Smoothing;
+                        settled &= Math.Abs(delta) < Settled;
+                    }
+                    drawn = job;
 
                     foreach (var target in job.Targets.Where(t => NativeMethods.IsWindow(t.Window)))
                     {

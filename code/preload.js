@@ -9,5 +9,5 @@ contextBridge.exposeInMainWorld('nsv', {
   browseApp: () => ipcRenderer.invoke('browse-app'),
   suspendHotkeys: () => ipcRenderer.send('suspend-hotkeys'),
   resumeHotkeys: () => ipcRenderer.send('resume-hotkeys'),
-  goBack: () => ipcRenderer.send('go-back')
+  openLink: (name) => ipcRenderer.send('open-link', name)
 });

@@ -24,6 +24,8 @@ internal sealed class ScreenCapture : IDisposable
     private ID3D11ShaderResourceView? _mipsView;
     private ID3D11Texture2D? _staging;
     private readonly int _level;
+    private readonly float[] _pixels; // 每帧复用，避免持续分配内存
+    private readonly byte[] _row;
 
     public int Width { get; }
     public int Height { get; }
@@ -58,6 +60,8 @@ internal sealed class ScreenCapture : IDisposable
             _level++;
         Width = Math.Max(1, width >> _level);
         Height = Math.Max(1, height >> _level);
+        _pixels = new float[Width * Height * 3];
+        _row = new byte[Width * 4];
     }
 
     private static (IDXGIAdapter1, IDXGIOutput1) FindOutput(IDXGIFactory2 factory, string deviceName)
@@ -77,7 +81,7 @@ internal sealed class ScreenCapture : IDisposable
         throw new InvalidOperationException($"Display {deviceName} not found.");
     }
 
-    /// <summary>画面在超时前没有变化时返回 null。</summary>
+    /// <summary>画面在超时前没有变化时返回 null。返回的数组会被下一帧覆盖。</summary>
     public float[]? TryGetFrame(int timeoutMs)
     {
         var result = _duplication.AcquireNextFrame((uint)timeoutMs, out var info, out var resource);
@@ -131,24 +135,22 @@ internal sealed class ScreenCapture : IDisposable
 
     private float[] ReadBack()
     {
-        var image = new float[Width * Height * 3];
-        var row = new byte[Width * 4];
         var map = _context.Map(_staging!, 0, MapMode.Read);
         try
         {
             for (int y = 0; y < Height; y++)
             {
-                Marshal.Copy(map.DataPointer + y * (int)map.RowPitch, row, 0, row.Length);
+                Marshal.Copy(map.DataPointer + y * (int)map.RowPitch, _row, 0, _row.Length);
                 for (int x = 0; x < Width; x++)
                 for (int c = 0; c < 3; c++)
-                    image[(y * Width + x) * 3 + c] = row[x * 4 + c];
+                    _pixels[(y * Width + x) * 3 + c] = _row[x * 4 + c];
             }
         }
         finally
         {
             _context.Unmap(_staging!, 0);
         }
-        return image;
+        return _pixels;
     }
 
     public AmbientSurface CreateSurface(IntPtr window) =>

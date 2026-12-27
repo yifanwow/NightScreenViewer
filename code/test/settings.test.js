@@ -5,6 +5,7 @@ const os = require('os');
 const path = require('path');
 const { normalize, normalizeExe, load, save } = require('../settings');
 const { toAccelerator } = require('../accelerator');
+const { STRINGS, translate, resolveLanguage } = require('../i18n');
 
 test('normalize fills defaults and is idempotent', () => {
   const defaults = normalize(undefined);
@@ -27,12 +28,31 @@ test('normalize clamps and rejects bad values', () => {
   assert.equal(result.fadeMs, 600);
   assert.equal(result.effect, 'none');
   assert.deepEqual(result.apps, [
-    { exe: 'game.exe', trigger: 'fullscreen' },
-    { exe: 'vlc.exe', trigger: 'focus' }
+    { exe: 'game.exe', trigger: 'fullscreen', mode: 'dim' },
+    { exe: 'vlc.exe', trigger: 'focus', mode: 'dim' }
   ]);
   assert.deepEqual(result.displays, { a: { enabled: false, opacity: null }, b: { enabled: true, opacity: 0 } });
   assert.equal(result.hotkeys.toggle, '');
   assert.equal(result.hotkeys.auto, 'Ctrl+Alt+N');
+});
+
+test('settings from 1.1 are migrated', () => {
+  const old = { effect: 'mirror', apps: [{ exe: 'a.exe', trigger: 'focus' }] };
+  const include = normalize({ ...old, ruleMode: 'include' });
+  assert.equal(include.autoFullscreen, false);
+  assert.deepEqual(include.apps, [{ exe: 'a.exe', trigger: 'focus', mode: 'mirror' }]);
+  const exclude = normalize({ ...old, ruleMode: 'exclude' });
+  assert.equal(exclude.autoFullscreen, true);
+  assert.equal(exclude.apps[0].mode, 'off');
+  assert.deepEqual(normalize({ ...old, ruleMode: 'all' }).apps, []);
+});
+
+test('both languages define the same texts', () => {
+  assert.deepEqual(Object.keys(STRINGS.zh).sort(), Object.keys(STRINGS.en).sort());
+  assert.equal(translate('en', 'forApp', { app: 'vlc' }), 'Started by vlc');
+  assert.equal(resolveLanguage('system', 'zh-CN'), 'zh');
+  assert.equal(resolveLanguage('system', 'de'), 'en');
+  assert.equal(resolveLanguage('en', 'zh-CN'), 'en');
 });
 
 test('normalizeExe rejects empty and invalid names', () => {

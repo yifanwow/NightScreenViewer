@@ -1,17 +1,23 @@
-const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
 const path = require('path');
 const { Backend } = require('./backend');
-const { createMenu } = require('./menu');
 const { createTray } = require('./tray');
 const { registerHotkeys, suspendHotkeys } = require('./hotkeys');
 const { load, save, normalize, normalizeExe } = require('./settings');
+const { resolveLanguage, translate } = require('./i18n');
 
 const OPACITY_STEP = 5;
 const SAVE_DELAY_MS = 300;
+const LINKS = {
+  github: 'https://github.com/yifanwow/NightScreenViewer',
+  website: 'https://yifanovo.com'
+};
 
-let mainWindow;
+// 界面很简单，不需要显卡加速，可以省掉一个占用上百 MB 的 GPU 进程
+app.disableHardwareAcceleration();
+
+let mainWindow = null; // 关闭到托盘后为 null
 let tray;
-let quitting = false;
 let saveTimer = null;
 let settingsFile;
 let settings;
@@ -20,6 +26,7 @@ let settings;
 const runtime = {
   manual: false,
   active: false,
+  effect: 'none', // 当前实际显示的效果，自动模式下可能与设置不同
   app: null,
   displays: [],
   apps: [],
@@ -36,16 +43,29 @@ const backend = new Backend(
       )
 );
 
-const getState = () => ({ settings, ...runtime });
+const getLanguage = () => resolveLanguage(settings.language, app.getLocale());
+const t = (key, values) => translate(getLanguage(), key, values);
+const getState = () => ({ settings, ...runtime, language: getLanguage(), version: app.getVersion() });
 
 function publish() {
-  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('state', getState());
-  tray?.update(getState());
+  mainWindow?.webContents.send('state', getState());
+  tray?.update(getState(), t);
 }
 
 function sendConfig() {
-  const { hotkeys, ...config } = settings;
+  const { hotkeys, language, notifications, ...config } = settings;
   backend.send({ type: 'config', config: { ...config, manual: runtime.manual } });
+}
+
+function notify(title, body = '', icon = 'off') {
+  if (settings.notifications) backend.send({ type: 'notify', title, body, icon });
+}
+
+const modeOf = (effect) => (effect === 'none' ? 'dim' : effect);
+
+function notifyDimming(on, effect, body) {
+  if (on) notify(t(modeOf(effect)), body, modeOf(effect));
+  else notify(t('noticeOff'), body);
 }
 
 function saveNow() {
@@ -75,11 +95,27 @@ function setDimming(on) {
   updateSettings({ auto: false });
 }
 
+// 来自快捷键和托盘的操作看不到界面，用通知反馈结果
+function setDimmingWithNotice(on) {
+  setDimming(on);
+  notifyDimming(on, settings.effect);
+}
+
+function setAutoWithNotice(auto) {
+  notify(t(auto ? 'noticeAutoOn' : 'noticeAutoOff'));
+  updateSettings({ auto });
+}
+
+function stepOpacity(step) {
+  updateSettings({ opacity: settings.opacity + step });
+  notify(t('noticeOpacity', { value: settings.opacity }), '', 'dim');
+}
+
 const actions = {
-  toggle: () => setDimming(!runtime.active),
-  auto: () => updateSettings({ auto: !settings.auto }),
-  opacityUp: () => updateSettings({ opacity: settings.opacity + OPACITY_STEP }),
-  opacityDown: () => updateSettings({ opacity: settings.opacity - OPACITY_STEP })
+  toggle: () => setDimmingWithNotice(!runtime.active),
+  auto: () => setAutoWithNotice(!settings.auto),
+  opacityUp: () => stepOpacity(OPACITY_STEP),
+  opacityDown: () => stepOpacity(-OPACITY_STEP)
 };
 
 function applyHotkeys() {
@@ -94,10 +130,16 @@ backend.on('started', () => {
 
 backend.on('message', (message) => {
   switch (message.type) {
-    case 'state':
+    case 'state': {
+      const changed =
+        message.active !== runtime.active || (message.active && message.effect !== runtime.effect);
+      const appName = (message.app ?? runtime.app ?? '').replace(/\.exe$/, '');
       runtime.active = message.active;
+      runtime.effect = message.effect;
       runtime.app = message.app ?? null;
+      if (changed && settings.auto) notifyDimming(message.active, message.effect, appName);
       break;
+    }
     case 'displays':
       runtime.displays = message.displays;
       break;
@@ -106,7 +148,7 @@ backend.on('message', (message) => {
       break;
     case 'error':
       console.error('Backend:', message.message);
-      runtime.error = message.message;
+      runtime.error = message.code === 'capture' ? 'errorCapture' : 'errorOther';
       break;
   }
   publish();
@@ -115,56 +157,48 @@ backend.on('message', (message) => {
 backend.on('exited', (reason) => {
   console.error('Backend stopped:', reason);
   runtime.active = false;
-  runtime.error = `Backend stopped (${reason})`;
+  runtime.error = 'errorBackend';
   publish();
 });
 
 function showWindow() {
+  if (!mainWindow) return createWindow();
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.show();
   mainWindow.focus();
 }
 
 function createWindow() {
-  mainWindow = new BrowserWindow({
-    width: 770,
-    height: 540,
-    minWidth: 420,
-    minHeight: 420,
-    backgroundColor: '#1e272e',
+  const window = new BrowserWindow({
+    width: 900,
+    height: 620,
+    minWidth: 760,
+    minHeight: 540,
+    show: false,
+    backgroundColor: '#100d18',
     icon: path.join(__dirname, 'IMG/logo/logo.png'),
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#00000000', symbolColor: '#b9b0c9', height: 40 },
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js')
+      preload: path.join(__dirname, 'preload.js'),
+      spellcheck: false
     }
   });
+  mainWindow = window;
 
-  mainWindow.loadFile('index.html');
-  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.once('ready-to-show', () => window.show());
+  window.loadFile('index.html');
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 
-  // 关闭窗口时最小化到托盘
-  mainWindow.on('close', (event) => {
-    if (!quitting) {
-      event.preventDefault();
-      mainWindow.hide();
-    }
-  });
-  // 录制快捷键时离开页面，确保快捷键恢复
-  mainWindow.on('blur', () => {
+  // 录制快捷键时切走或关闭窗口，确保快捷键恢复
+  window.on('blur', () => {
     applyHotkeys();
     publish();
   });
-
-  createMenu({
-    openPage: (page) => mainWindow.loadFile(page),
-    openExternal: (url) => shell.openExternal(url),
-    quit: () => app.quit()
-  });
-  tray = createTray({
-    show: showWindow,
-    toggleWindow: () => (mainWindow.isVisible() ? mainWindow.hide() : showWindow()),
-    setDimming,
-    setAuto: (auto) => updateSettings({ auto }),
-    quit: () => app.quit()
+  // 关闭即销毁，只留托盘，页面占用的内存全部释放
+  window.on('closed', () => {
+    mainWindow = null;
+    applyHotkeys();
   });
 }
 
@@ -177,12 +211,14 @@ ipcMain.on('resume-hotkeys', () => {
   applyHotkeys();
   publish();
 });
-ipcMain.on('go-back', () => mainWindow.loadFile('index.html'));
+ipcMain.on('open-link', (_event, name) => {
+  if (Object.hasOwn(LINKS, name)) shell.openExternal(LINKS[name]);
+});
 ipcMain.handle('browse-app', async () => {
   const { filePaths } = await dialog.showOpenDialog(mainWindow, {
-    title: 'Choose an application',
+    title: t('chooseApp'),
     properties: ['openFile'],
-    filters: [{ name: 'Applications', extensions: ['exe'] }]
+    filters: [{ name: t('applications'), extensions: ['exe'] }]
   });
   return normalizeExe(filePaths[0]);
 });
@@ -191,9 +227,7 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', showWindow);
-  app.on('before-quit', () => {
-    quitting = true;
-  });
+  app.on('window-all-closed', () => {}); // 没有窗口时继续留在托盘
   app.on('will-quit', () => {
     saveNow();
     suspendHotkeys();
@@ -202,6 +236,14 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     settingsFile = path.join(app.getPath('userData'), 'settings.json');
     settings = load(settingsFile);
+    Menu.setApplicationMenu(null);
+    tray = createTray({
+      show: showWindow,
+      toggleWindow: () => (mainWindow?.isVisible() ? mainWindow.close() : showWindow()),
+      setDimming: setDimmingWithNotice,
+      setAuto: setAutoWithNotice,
+      quit: () => app.quit()
+    });
     createWindow();
     applyHotkeys();
     backend.start();

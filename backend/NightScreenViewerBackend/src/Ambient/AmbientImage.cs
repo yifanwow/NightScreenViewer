@@ -13,9 +13,9 @@ public static class AmbientImage
     public static int BlurRadius(Effect effect) => effect == Effect.Mirror ? 7 : 4;
 
     /// <summary>三次盒式模糊，近似高斯模糊。</summary>
-    public static void Blur(float[] image, int width, int height, int radius)
+    /// <param name="temp">与 image 等长的临时空间，由调用方复用。</param>
+    public static void Blur(float[] image, float[] temp, int width, int height, int radius)
     {
-        var temp = new float[image.Length];
         for (int pass = 0; pass < 3; pass++)
         {
             BoxBlur(image, temp, height, width, width * 3, 3, radius);

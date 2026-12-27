@@ -126,6 +126,40 @@ internal static class NativeMethods
     [DllImport("gdi32.dll")]
     public static extern IntPtr GetStockObject(int index);
 
+    // ---- 逐像素透明的分层窗口（通知） ----
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct BLENDFUNCTION
+    {
+        public byte BlendOp, BlendFlags, SourceConstantAlpha, AlphaFormat;
+    }
+
+    [DllImport("user32.dll")]
+    public static extern bool UpdateLayeredWindow(
+        IntPtr hWnd, IntPtr screen, ref Point position, ref Size size,
+        IntPtr source, ref Point sourcePosition, int key, ref BLENDFUNCTION blend, int flags);
+
+    [DllImport("user32.dll")]
+    public static extern int GetDpiForWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetDC(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    public static extern int ReleaseDC(IntPtr hWnd, IntPtr hdc);
+
+    [DllImport("gdi32.dll")]
+    public static extern IntPtr CreateCompatibleDC(IntPtr hdc);
+
+    [DllImport("gdi32.dll")]
+    public static extern bool DeleteDC(IntPtr hdc);
+
+    [DllImport("gdi32.dll")]
+    public static extern IntPtr SelectObject(IntPtr hdc, IntPtr obj);
+
+    [DllImport("gdi32.dll")]
+    public static extern bool DeleteObject(IntPtr obj);
+
     [DllImport("dwmapi.dll")]
     public static extern int DwmGetWindowAttribute(IntPtr hWnd, int attribute, out int value, int size);
 

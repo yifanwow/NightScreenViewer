@@ -8,39 +8,42 @@ public class AutoRuleTests
         string? exe = "game.exe", bool primary = true, bool fullscreen = true, bool shell = false) =>
         new(1, exe, @"\\.\DISPLAY1", primary, fullscreen, shell);
 
-    private static EngineConfig Config(RuleMode mode, params AppRule[] apps) =>
-        new() { Auto = true, RuleMode = mode, Apps = apps };
+    private static EngineConfig Config(bool anyFullscreen, params AppRule[] apps) =>
+        new() { Auto = true, AutoFullscreen = anyFullscreen, Effect = Effect.Mirror, Apps = apps };
 
     [Fact]
-    public void AnyFullscreenAppOnPrimaryMatchesByDefault()
+    public void AnyFullscreenAppOnPrimaryUsesTheGlobalEffect()
     {
-        var config = Config(RuleMode.All);
-        Assert.True(AutoRule.Matches(config, Window()));
-        Assert.True(AutoRule.Matches(config, Window(exe: null)));
-        Assert.False(AutoRule.Matches(config, Window(fullscreen: false)));
-        Assert.False(AutoRule.Matches(config, Window(primary: false)));
-        Assert.False(AutoRule.Matches(config, Window(shell: true)));
-        Assert.False(AutoRule.Matches(config, null));
+        var config = Config(true);
+        Assert.Equal(Effect.Mirror, AutoRule.Match(config, Window()));
+        Assert.Equal(Effect.Mirror, AutoRule.Match(config, Window(exe: null)));
+        Assert.Null(AutoRule.Match(config, Window(fullscreen: false)));
+        Assert.Null(AutoRule.Match(config, Window(primary: false)));
+        Assert.Null(AutoRule.Match(config, Window(shell: true)));
+        Assert.Null(AutoRule.Match(config, null));
+        Assert.Null(AutoRule.Match(Config(false), Window()));
     }
 
     [Fact]
-    public void IncludeOnlyMatchesListedApps()
+    public void ListedAppsUseTheirOwnModeAndTrigger()
     {
-        var config = Config(RuleMode.Include, new AppRule("Game.exe"), new AppRule("vlc.exe", AppTrigger.Focus));
-        Assert.True(AutoRule.Matches(config, Window()));
-        Assert.False(AutoRule.Matches(config, Window(fullscreen: false)));
-        Assert.False(AutoRule.Matches(config, Window(exe: "chrome.exe")));
-        Assert.True(AutoRule.Matches(config, Window(exe: "vlc.exe", fullscreen: false)));
-        Assert.False(AutoRule.Matches(config, Window(exe: "vlc.exe", primary: false)));
+        var config = Config(false,
+            new AppRule("Game.exe", AppTrigger.Fullscreen, AppMode.Theater),
+            new AppRule("vlc.exe", AppTrigger.Focus));
+        Assert.Equal(Effect.Theater, AutoRule.Match(config, Window()));
+        Assert.Null(AutoRule.Match(config, Window(fullscreen: false)));
+        Assert.Null(AutoRule.Match(config, Window(exe: "chrome.exe")));
+        Assert.Equal(Effect.None, AutoRule.Match(config, Window(exe: "vlc.exe", fullscreen: false)));
+        Assert.Equal(Effect.None, AutoRule.Match(config, Window(exe: "vlc.exe")));
+        Assert.Null(AutoRule.Match(config, Window(exe: "vlc.exe", primary: false)));
     }
 
     [Fact]
-    public void ExcludeSkipsListedApps()
+    public void AppSetToOffNeverTriggers()
     {
-        var config = Config(RuleMode.Exclude, new AppRule("game.exe"));
-        Assert.False(AutoRule.Matches(config, Window()));
-        Assert.True(AutoRule.Matches(config, Window(exe: "chrome.exe")));
-        Assert.False(AutoRule.Matches(config, Window(exe: "chrome.exe", fullscreen: false)));
+        var config = Config(true, new AppRule("game.exe", AppTrigger.Focus, AppMode.Off));
+        Assert.Null(AutoRule.Match(config, Window()));
+        Assert.Equal(Effect.Mirror, AutoRule.Match(config, Window(exe: "chrome.exe")));
     }
 }
 
@@ -107,7 +110,7 @@ public class AmbientImageTests
     public void BlurKeepsFlatImageUnchanged()
     {
         var image = Enumerable.Repeat(100f, W * H * 3).ToArray();
-        AmbientImage.Blur(image, W, H, 4);
+        AmbientImage.Blur(image, new float[image.Length], W, H, 4);
         Assert.All(image, v => Assert.Equal(100f, v, 0.01f));
     }
 
@@ -157,15 +160,17 @@ public class ProtocolTests
     public void ParsesConfigFromFrontend()
     {
         var command = Protocol.Parse("""
-            {"type":"config","config":{"auto":true,"opacity":70,"effect":"theater","ruleMode":"include",
-             "apps":[{"exe":"vlc.exe","trigger":"focus"},{"exe":"game.exe"}],
+            {"type":"config","config":{"auto":true,"opacity":70,"effect":"theater","autoFullscreen":false,
+             "apps":[{"exe":"vlc.exe","trigger":"focus","mode":"mirror"},{"exe":"game.exe"}],
              "displays":{"A":{"enabled":false,"opacity":null},"B":{"opacity":30}}}}
             """)!;
         var config = command.Config!;
         Assert.True(config.Auto);
         Assert.Equal(Effect.Theater, config.Effect);
         Assert.Equal(AppTrigger.Focus, config.Apps[0].Trigger);
+        Assert.Equal(AppMode.Mirror, config.Apps[0].Mode);
         Assert.Equal(AppTrigger.Fullscreen, config.Apps[1].Trigger);
+        Assert.False(config.AutoFullscreen);
         Assert.False(config.ForDisplay("A").Enabled);
         Assert.True(config.ForDisplay("B").Enabled);
         Assert.Equal(30, config.ForDisplay("B").Opacity);

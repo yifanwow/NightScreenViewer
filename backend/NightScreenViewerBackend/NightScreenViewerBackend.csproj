@@ -8,6 +8,10 @@
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- 长期驻留托盘：优先降低内存 -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <TieredPGO>false</TieredPGO>
     <ApplicationIcon>..\..\code\IMG\logo\logo2.ico</ApplicationIcon>
   </PropertyGroup>
 
