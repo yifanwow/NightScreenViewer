@@ -54,7 +54,12 @@ const getState = () => ({ settings, ...runtime, language: getLanguage(), version
 function publish() {
   mainWindow?.webContents.send('state', getState());
   tray?.update(getState(), t);
-  remote.publish({ mode: currentMode(), opacity: settings.opacity, auto: settings.auto });
+  remote.publish({
+    mode: currentMode(),
+    opacity: settings.opacity,
+    brightness: settings.ambientBrightness,
+    auto: settings.auto
+  });
 }
 
 function sendConfig() {
@@ -139,6 +144,11 @@ const remote = new RemoteServer(({ type, mode, delta }) => {
     dial.reset();
     // 上次的值是 0 时遮罩看不见，改用默认值
     setMode(current === mode ? null : mode, settings.opacity || DEFAULT_OPACITY);
+    return;
+  }
+  // 镜像 / 剧场开着时调整光效亮度，不切换模式，也不影响自动模式
+  if (current === 'mirror' || current === 'theater') {
+    updateSettings({ ambientBrightness: settings.ambientBrightness + delta });
     return;
   }
   const on = current === 'dim';

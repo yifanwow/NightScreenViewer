@@ -150,6 +150,9 @@ Users can customize the opacity of the darkening overlay on the secondary screen
 #### *Version - 1.4.1 (12.27.26)*
 - Screens without a glow turn fully black in mirror and theater mode √
 
+#### *Version - 1.4.2 (12.27.26)*
+- The dial adjusts the glow brightness in Mirror / Theater mode; sans-serif text on the touch strip √
+
 ### Over All Development
 
 1. **Phase 1: Setup and Initial Testing**
@@ -238,7 +241,7 @@ Default hotkeys (change or disable them on the Settings page):
 
 | Action | What it does |
 |---|---|
-| Dimming level (dial, Stream Deck +) | Turn to adjust, starting from 0 when dimming is off; turning down to 0 switches it off. Press to switch dimming on / off, restoring the last level |
+| Dimming / glow level (dial, Stream Deck +) | Turn to adjust the dimming, starting from 0 when everything is off; turning down to 0 switches it off. In Mirror / Theater it adjusts the glow brightness instead. Press to switch dimming on / off, restoring the last level |
 | Dim / Mirror / Theater (keys) | Switch the mode on or off; only one is active at a time |
 
 If the app is not running, using an action starts it in the background (run version 1.4.0 or later once by hand first, so the plugin knows where it is).

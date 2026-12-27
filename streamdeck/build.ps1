@@ -6,11 +6,12 @@ $root = $PSScriptRoot
 $id = 'com.yifanovo.nightscreenviewer'
 $dist = Join-Path $root 'dist'
 $out = Join-Path $dist "$id.sdPlugin"
-New-Item -ItemType Directory -Force "$out\images" | Out-Null
+New-Item -ItemType Directory -Force "$out\images", "$out\layouts" | Out-Null
 
 & $csc /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ /r:System.Web.Extensions.dll "/out:$out\NsvPlugin.exe" "$root\plugin\NsvPlugin.cs"
 if ($LASTEXITCODE) { throw 'NsvPlugin build failed' }
 Copy-Item "$root\plugin\manifest.json" $out -Force
+Copy-Item "$root\plugin\layouts\*.json" "$out\layouts" -Force
 
 # Icons: warm white line art on transparent, drawn on a 1000 x 1000 canvas.
 # On = large and solid, off = smaller and dimmed.

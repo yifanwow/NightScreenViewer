@@ -4,7 +4,7 @@
   "Name": "Night Screen Viewer",
   "Description": "用旋钮和按钮控制 NightScreenViewer：遮罩深浅，遮罩 / 镜像 / 剧场模式",
   "Author": "Yifan Yu",
-  "Version": "1.0.0.0",
+  "Version": "1.1.0.0",
   "Icon": "images/plugin",
   "Category": "Night Screen Viewer",
   "CategoryIcon": "images/dim-list",
@@ -21,8 +21,8 @@
   "Actions": [
     {
       "UUID": "com.yifanovo.nightscreenviewer.dial",
-      "Name": "遮罩深浅",
-      "Tooltip": "转动调整副屏遮罩，按下开关",
+      "Name": "遮罩 / 光效强度",
+      "Tooltip": "转动调整遮罩深浅，镜像 / 剧场时调整光效亮度；按下开关遮罩",
       "Icon": "images/dim-list",
       "Controllers": [
         "Encoder"
@@ -30,17 +30,16 @@
       "DisableAutomaticStates": true,
       "SupportedInMultiActions": false,
       "Encoder": {
-        "layout": "$B1",
+        "layout": "layouts/dial.json",
         "Icon": "images/dim-on",
         "TriggerDescription": {
-          "Rotate": "调整遮罩深浅",
+          "Rotate": "调整遮罩深浅 / 光效亮度",
           "Push": "开启 / 关闭遮罩"
         }
       },
       "States": [
         {
-          "Image": "images/dim-on",
-          "Title": "遮罩"
+          "Image": "images/dim-on"
         }
       ]
     },

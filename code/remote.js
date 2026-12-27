@@ -1,7 +1,7 @@
 // 外部控制：Stream Deck 插件通过命名管道连接，双方每行一条 JSON。
 // 插件 -> 本程序： {"type":"toggle","mode":"dim|mirror|theater"}   已是该模式则关闭，否则切换过去
-//                  {"type":"adjust","delta":2}                    旋钮调整遮罩的深浅
-// 本程序 -> 插件： {"type":"state","mode":"dim|mirror|theater"|null,"opacity":66,"auto":false}
+//                  {"type":"adjust","delta":2}                    旋钮调整遮罩深浅，镜像 / 剧场时调整光效亮度
+// 本程序 -> 插件： {"type":"state","mode":"dim|mirror|theater"|null,"opacity":66,"brightness":60,"auto":false}
 //                  连接时发一次，之后只在变化时发
 const net = require('net');
 const readline = require('readline');
