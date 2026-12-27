@@ -1,25 +1,32 @@
-const { Tray, Menu, app } = require('electron');
+const { Tray, Menu } = require('electron');
 const path = require('path');
 
-function createTray(mainWindow) {
+function createTray({ show, toggleWindow, setDimming, setAuto, quit }) {
   const tray = new Tray(path.join(__dirname, 'IMG/logo/logo2.ico'));
+  let shown = '';
 
-  const contextMenu = Menu.buildFromTemplate([
-    { label: 'Show App', click: () => { mainWindow.show(); } },
-    { label: 'Quit', click: () => {
-      app.isQuiting = true;
-      app.quit();
-    }}
-  ]);
+  tray.on('click', toggleWindow);
 
-  tray.setToolTip('Night Screen Viewer');
-  tray.setContextMenu(contextMenu);
+  function update({ active, settings }) {
+    const key = `${active}|${settings.auto}`;
+    if (key === shown) return;
+    shown = key;
+    tray.setToolTip(
+      `Night Screen Viewer - ${active ? 'dimming' : 'idle'}${settings.auto ? ' (auto)' : ''}`
+    );
+    tray.setContextMenu(
+      Menu.buildFromTemplate([
+        { label: 'Show App', click: show },
+        { type: 'separator' },
+        { label: 'Dim Screens', type: 'checkbox', checked: active, click: () => setDimming(!active) },
+        { label: 'Auto Mode', type: 'checkbox', checked: settings.auto, click: () => setAuto(!settings.auto) },
+        { type: 'separator' },
+        { label: 'Quit', click: quit }
+      ])
+    );
+  }
 
-  tray.on('click', () => {
-    mainWindow.isVisible() ? mainWindow.hide() : mainWindow.show();
-  });
-
-  return tray;
+  return { update };
 }
 
 module.exports = { createTray };

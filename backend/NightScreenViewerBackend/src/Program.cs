@@ -1,84 +1,47 @@
-﻿using System;
-using System.IO;
-using System.IO.Pipes;
-using System.Threading.Tasks;
+using System.Text;
+using System.Text.Json;
 
-namespace NightScreenViewerBackend
+namespace NightScreenViewerBackend;
+
+internal static class Program
 {
-    class Program
+    [STAThread]
+    private static void Main()
     {
-        private static ScreenManager screenManager = new ScreenManager();
+        // 必须在创建任何窗口之前设置，否则混合缩放的多屏环境会拿到错误的屏幕尺寸
+        Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
 
-        static async Task Main(string[] args)
-        {
-            Console.WriteLine("NightScreenViewer Backend started...");
-            await ListenForMessages();
-        }
+        var ui = new WindowsFormsSynchronizationContext();
+        SynchronizationContext.SetSynchronizationContext(ui);
 
-        static async Task ListenForMessages()
+        var output = new MessageWriter(Console.OpenStandardOutput());
+        Application.ThreadException += (_, e) => output.Error(e.Exception.Message);
+
+        using var engine = new DimmingEngine(output);
+        new Thread(() => ReadCommands(ui, engine, output)) { IsBackground = true, Name = "stdin" }.Start();
+
+        Application.Run();
+    }
+
+    private static void ReadCommands(SynchronizationContext ui, DimmingEngine engine, MessageWriter output)
+    {
+        using var reader = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));
+        while (reader.ReadLine() is { } line)
         {
-            while (true)
+            if (line.Length == 0)
+                continue;
+            try
             {
-                using (
-                    var pipeServer = new NamedPipeServerStream(
-                        "NightScreenViewerPipe",
-                        PipeDirection.InOut,
-                        1,
-                        PipeTransmissionMode.Message,
-                        PipeOptions.Asynchronous
-                    )
-                )
-                {
-                    Console.WriteLine("Waiting for connection...");
-                    await pipeServer.WaitForConnectionAsync();
-                    Console.WriteLine("Client connected.");
-
-                    using (var reader = new StreamReader(pipeServer))
-                    using (var writer = new StreamWriter(pipeServer) { AutoFlush = true })
-                    {
-                        string message;
-                        while ((message = await reader.ReadLineAsync()) != null)
-                        {
-                            Console.WriteLine($"Received message: {message}");
-                            string response = await ProcessMessageAsync(message);
-                            await writer.WriteLineAsync(response);
-                        }
-                    }
-                }
+                if (Protocol.Parse(line) is { } command)
+                    ui.Post(_ => engine.Handle(command), null);
+            }
+            catch (JsonException ex)
+            {
+                output.Error($"Invalid command: {ex.Message}");
             }
         }
 
-        static async Task<string> ProcessMessageAsync(string message)
-        {
-            switch (message)
-            {
-                case "autoOn":
-                    screenManager.EnableAutoMode();
-                    return "Auto On enabled";
-                case "autoOff":
-                    screenManager.DisableAutoMode();
-                    return "Auto Off disabled";
-                case "startBlackScreen":
-                    return await Task.Run(() => screenManager.StartBlackScreen());
-                case "stopBlackScreen":
-                    return await Task.Run(() => screenManager.StopBlackScreen());
-                case string msg when msg.StartsWith("setOpacity:"):
-                    double opacity = double.Parse(message.Split(':')[1]) / 100.0; // Assuming the opacity value is passed as a percentage
-                    return await Task.Run(() => screenManager.SetOpacity(opacity));
-                case "mirrorModeOn":
-                    return await MirrorMode.CheckAndEnableMirrorModeAsync();
-                case "mirrorModeOff":
-                    MirrorMode.DisableMirrorMode();
-                    return "Mirror mode disabled";
-                case "theaterOn":
-                    TheaterMode.Enable();
-                    return "Theater Mode enabled";
-                case "theaterOff":
-                    TheaterMode.Disable();
-                    return "Theater Mode disabled";
-                default:
-                    return "Unknown command";
-            }
-        }
+        // stdin 结束 = 前端已退出（包括崩溃），后端随之退出，遮罩不会残留
+        ui.Post(_ => Application.ExitThread(), null);
     }
 }

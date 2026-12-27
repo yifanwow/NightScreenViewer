@@ -1,11 +1,10 @@
 .env*
 **/.env
-.env
-.zip
-.zip*
 *.zip
-.psd*
 *.psd
 node_modules/
-code/node_modules/
-code/node_modules
+bin/
+obj/
+.vs/
+code/backend/
+code/dist/

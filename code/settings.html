@@ -2,13 +2,66 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Settings</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="settings.css">
 </head>
 <body>
-  <div id="settingsApp"></div>
-  <img src="./IMG/logo/nsv_logo_img.png" class="bottom-right-logo">
+  <main class="container settings">
+    <header>
+      <h1>Settings</h1>
+      <button class="button" id="backButton">Back</button>
+    </header>
+
+    <section>
+      <h2>Screens</h2>
+      <p class="hint">Choose which screens are dimmed, and give any of them its own opacity.</p>
+      <div id="displays"></div>
+    </section>
+
+    <section>
+      <h2>Auto mode</h2>
+      <div class="row">
+        <label for="ruleMode">Dim for</label>
+        <select id="ruleMode">
+          <option value="all">Any full-screen app</option>
+          <option value="include">Only the apps below</option>
+          <option value="exclude">Any full-screen app except those below</option>
+        </select>
+      </div>
+      <div id="appRules">
+        <ul id="apps"></ul>
+        <div class="row">
+          <select id="runningApps" aria-label="Running apps"></select>
+          <button class="button small" id="browse">Browse…</button>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Hotkeys</h2>
+      <p class="hint">Click a shortcut and press the new keys. Esc cancels, Backspace turns it off.</p>
+      <div id="hotkeys"></div>
+    </section>
+
+    <section>
+      <h2>Appearance</h2>
+      <div class="row">
+        <label for="fadeMs">Fade duration</label>
+        <input type="range" id="fadeMs" min="0" max="3000" step="100">
+        <output id="fadeMsValue"></output>
+      </div>
+      <div class="row">
+        <label for="ambientBrightness">Mirror / Theater brightness</label>
+        <input type="range" id="ambientBrightness" min="10" max="100" step="5">
+        <output id="ambientBrightnessValue"></output>
+      </div>
+    </section>
+  </main>
+  <script src="slider.js"></script>
+  <script src="accelerator.js"></script>
   <script src="settingsRenderer.js"></script>
 </body>
 </html>

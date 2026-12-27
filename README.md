@@ -55,6 +55,15 @@ Users can customize the opacity of the darkening overlay on the secondary screen
 - 加入了镜像模式的前端组件 √
 - UI优化：按钮重新设计，前端更新 √
 
+#### *版本 - 1.1.0（12.27.26）*
+- 触发调暗的应用程序列表：任意全屏应用 / 仅列表内 / 排除列表内，可设为“获得焦点即触发” √
+- 每块副屏可单独停用或设置不透明度 √
+- 图形化设置页面，所有设置自动保存 √
+- 全局快捷键，可在设置中修改 √
+- 状态变化动画改为按时间平滑过渡，时长可调 √
+- 镜像模式与剧场模式完成 √
+- 修复混合缩放多屏下遮罩尺寸错误、退出后遮罩残留、自动模式漏判等问题 √
+
 ### 整体开发
 
 1. **阶段 1：设置和初步测试**
@@ -65,15 +74,15 @@ Users can customize the opacity of the darkening overlay on the secondary screen
 
 2. **阶段 2：功能增强**
    - 开发调整遮罩透明度的功能。√ 7.26
-   - ~~实现管理触发遮罩的应用程序列表的功能。~~(暂停开发，优先级不是很高，实际体验中感觉实用性不大，完全可以被自动模式所取代。) 7.29
-   - ~~快捷键功能。~~(暂停开发，优先级不是很高，实际体验中感觉实用性不大，完全可以被自动模式所取代。) 7.29
-   - 开发镜像模式。
+   - 实现管理触发遮罩的应用程序列表的功能。 √ 12.27.26
+   - 快捷键功能。 √ 12.27.26
+   - 开发镜像模式。 √ 12.27.26
 
 3. **阶段 3：GUI 开发**
-   - 设计并实现一个图形用户界面，允许用户轻松配置应用程序设置。
+   - 设计并实现一个图形用户界面，允许用户轻松配置应用程序设置。 √ 12.27.26
 
 4. **阶段 4：测试和文档**
-   - 准备用户文档和设置指南。
+   - 准备用户文档和设置指南。 √ 12.27.26
 
 ## Development Plan
 
@@ -100,6 +109,15 @@ Users can customize the opacity of the darkening overlay on the secondary screen
 - Added frontend components for mirror mode √
 - UI Optimization: Redesigned buttons, frontend update √
 
+#### *Version - 1.1.0 (12.27.26)*
+- App list for auto mode: any full-screen app / only listed apps / all except listed apps, optionally triggered by focus alone √
+- Each secondary screen can be excluded or given its own opacity √
+- Settings page, with everything saved automatically √
+- Global hotkeys, configurable in the settings √
+- Time-based fade animation with adjustable duration √
+- Mirror mode and theater mode finished √
+- Fixed wrong overlay size with mixed display scaling, overlays left behind after exit, and missed full-screen changes in auto mode √
+
 ### Over All Development
 
 1. **Phase 1: Setup and Initial Testing**
@@ -110,66 +128,109 @@ Users can customize the opacity of the darkening overlay on the secondary screen
 
 2. **Phase 2: Feature Enhancement**
    - Develop the feature to adjust the opacity of the overlay. √ 7.26
-   - ~~Implement the functionality to manage a list of applications that will trigger the overlay.~~(Development is on hold, it's not a very high priority, it feels less practical in real life experience, and it can be completely replaced by auto mode.) 7.29
-   - ~~Hot-key function.~~(Development is on hold, it's not a very high priority, it feels less practical in real life experience, and it can be completely replaced by auto mode.) 7.29
-   - Mirror Mode.
+   - Implement the functionality to manage a list of applications that will trigger the overlay. √ 12.27.26
+   - Hot-key function. √ 12.27.26
+   - Mirror Mode. √ 12.27.26
 
 3. **Phase 3: GUI Development**
-   - Design and implement a graphical user interface that allows users to easily configure the application settings.
+   - Design and implement a graphical user interface that allows users to easily configure the application settings. √ 12.27.26
    
 4. **Phase 4: Testing and Documentation**
-   - Prepare user documentation and setup guides.
+   - Prepare user documentation and setup guides. √ 12.27.26
+
+## 使用说明
+
+| 功能 | 说明 |
+|---|---|
+| 开关 | 手动开启或关闭调暗；手动操作会关闭自动模式 |
+| Auto | 主显示器上的应用进入全屏时自动调暗，退出后恢复 |
+| Mirror Mode | 主屏左右相邻的屏幕显示主屏画面的模糊倒影 |
+| Theater Mode | 主屏边缘的颜色向左右相邻的屏幕发散，越远越暗 |
+
+镜像 / 剧场模式只作用于主屏左右相邻的屏幕，亮度在设置中调整；其他副屏仍按不透明度调暗。
+
+默认快捷键（可在 Setting 页面修改或停用）：
+
+| 快捷键 | 作用 |
+|---|---|
+| `Ctrl+Alt+D` | 开启 / 关闭调暗 |
+| `Ctrl+Alt+N` | 开启 / 关闭自动模式 |
+| `Ctrl+Alt+PageUp` / `PageDown` | 更暗 / 更亮 |
+
+关闭窗口后程序会留在系统托盘，从托盘菜单选择 Quit 退出。设置保存在 `%APPDATA%\nightscreenviewer\settings.json`。
 
 ## 安装
 
-有关如何安装和配置 NightScreenViewer 的说明将在第一个稳定版本发布时提供。
+需要 Windows 10 / 11、[Node.js](https://nodejs.org) 22+ 和 [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)。
 
-### 启动步骤
-#### 后端：
 ```bash
-dotnet build
-dotnet run
-```
-
-#### 前端：
-```bash
+cd code
 npm install
-npm start
+npm start        # 自动编译并启动后端
+npm run dist     # 生成安装包到 code/dist（已内置 .NET 运行时）
 ```
+
+运行测试：
+
+```bash
+dotnet test      # 后端，在仓库根目录执行
+npm test         # 前端，在 code 目录执行
+```
+
+## Usage
+
+| Control | What it does |
+|---|---|
+| Switch | Turns dimming on or off by hand; this also turns auto mode off |
+| Auto | Dims while an app on the primary monitor is full-screen |
+| Mirror Mode | The screens beside the primary one show a blurred reflection of it |
+| Theater Mode | The edge colors of the primary screen glow onto the screens beside it |
+
+Mirror and theater mode only affect the nearest screens left and right of the primary one, with their brightness set in the settings. Other screens are dimmed as usual.
+
+Default hotkeys (change or disable them on the Setting page):
+
+| Hotkey | Action |
+|---|---|
+| `Ctrl+Alt+D` | Dimming on / off |
+| `Ctrl+Alt+N` | Auto mode on / off |
+| `Ctrl+Alt+PageUp` / `PageDown` | Darker / lighter |
+
+Closing the window keeps the app in the system tray; use Quit in the tray menu to exit. Settings are stored in `%APPDATA%\nightscreenviewer\settings.json`.
 
 ## Installation
 
-Instructions on how to install and configure NightScreenViewer will be provided with the first stable release.
+Requires Windows 10 / 11, [Node.js](https://nodejs.org) 22+ and the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
 
-
-### How to run it
-#### Backend：
 ```bash
-dotnet build
-dotnet run
+cd code
+npm install
+npm start        # builds and starts the backend automatically
+npm run dist     # creates an installer in code/dist (.NET runtime included)
 ```
 
-#### Frontend：
+Running the tests:
+
 ```bash
-npm install
-npm start
+dotnet test      # backend, from the repository root
+npm test         # frontend, from the code folder
 ```
 
 ## 计划功能
 
-- 可配置的触发调暗的应用程序列表。
-- 为其他屏幕设置不同的透明度选项。
-- 用户友好的 GUI，便于配置设置。
-- 开启和关闭功能的快捷键。
-- 状态变化时的动画效果。
+- 可配置的触发调暗的应用程序列表。 √
+- 为其他屏幕设置不同的透明度选项。 √
+- 用户友好的 GUI，便于配置设置。 √
+- 开启和关闭功能的快捷键。 √
+- 状态变化时的动画效果。 √
 
 ## Planned Features
 
-- Configurable list of applications that trigger the dimming.
-- Option to set different opacities for other screens.
-- User-friendly GUI for easy configuration of settings.
-- Hot-Key to turn on and turn off the feature.
-- Animation during the status change.
+- Configurable list of applications that trigger the dimming. √
+- Option to set different opacities for other screens. √
+- User-friendly GUI for easy configuration of settings. √
+- Hot-Key to turn on and turn off the feature. √
+- Animation during the status change. √
 
 ## 联系方式
 

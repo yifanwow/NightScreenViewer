@@ -1,0 +1,169 @@
+using System.Drawing;
+using NightScreenViewerBackend;
+using Xunit;
+
+public class AutoRuleTests
+{
+    private static ForegroundWindow Window(
+        string? exe = "game.exe", bool primary = true, bool fullscreen = true, bool shell = false) =>
+        new(1, exe, @"\\.\DISPLAY1", primary, fullscreen, shell);
+
+    private static EngineConfig Config(RuleMode mode, params AppRule[] apps) =>
+        new() { Auto = true, RuleMode = mode, Apps = apps };
+
+    [Fact]
+    public void AnyFullscreenAppOnPrimaryMatchesByDefault()
+    {
+        var config = Config(RuleMode.All);
+        Assert.True(AutoRule.Matches(config, Window()));
+        Assert.True(AutoRule.Matches(config, Window(exe: null)));
+        Assert.False(AutoRule.Matches(config, Window(fullscreen: false)));
+        Assert.False(AutoRule.Matches(config, Window(primary: false)));
+        Assert.False(AutoRule.Matches(config, Window(shell: true)));
+        Assert.False(AutoRule.Matches(config, null));
+    }
+
+    [Fact]
+    public void IncludeOnlyMatchesListedApps()
+    {
+        var config = Config(RuleMode.Include, new AppRule("Game.exe"), new AppRule("vlc.exe", AppTrigger.Focus));
+        Assert.True(AutoRule.Matches(config, Window()));
+        Assert.False(AutoRule.Matches(config, Window(fullscreen: false)));
+        Assert.False(AutoRule.Matches(config, Window(exe: "chrome.exe")));
+        Assert.True(AutoRule.Matches(config, Window(exe: "vlc.exe", fullscreen: false)));
+        Assert.False(AutoRule.Matches(config, Window(exe: "vlc.exe", primary: false)));
+    }
+
+    [Fact]
+    public void ExcludeSkipsListedApps()
+    {
+        var config = Config(RuleMode.Exclude, new AppRule("game.exe"));
+        Assert.False(AutoRule.Matches(config, Window()));
+        Assert.True(AutoRule.Matches(config, Window(exe: "chrome.exe")));
+        Assert.False(AutoRule.Matches(config, Window(exe: "chrome.exe", fullscreen: false)));
+    }
+}
+
+public class FullscreenTests
+{
+    private static readonly Rectangle Monitor = new(0, 0, 2560, 1440);
+
+    [Fact]
+    public void BorderlessCoveringMonitorIsFullscreen()
+    {
+        Assert.True(WindowInspector.IsFullscreen(Monitor, Monitor, hasCaption: false));
+        Assert.True(WindowInspector.IsFullscreen(new(-1, -1, 2562, 1442), Monitor, hasCaption: false));
+        Assert.False(WindowInspector.IsFullscreen(new(0, 0, 2560, 1400), Monitor, hasCaption: false));
+    }
+
+    [Fact]
+    public void MaximizedWindowWithHiddenTaskbarIsNotFullscreen() =>
+        Assert.False(WindowInspector.IsFullscreen(new(-8, -8, 2576, 1456), Monitor, hasCaption: true));
+}
+
+public class DisplayLayoutTests
+{
+    private static DisplayInfo Display(string id, int x, int y, int w, int h, bool primary = false) =>
+        new(id, id, id, primary, new Rectangle(x, y, w, h));
+
+    [Fact]
+    public void PicksNearestScreenOnEachSide()
+    {
+        var sides = DisplayLayout.FindNeighbours(
+        [
+            Display("left", -1920, 196, 1920, 1080),
+            Display("main", 0, 0, 2560, 1440, primary: true),
+            Display("right", 2560, 0, 2560, 1440),
+            Display("far", 5120, 0, 3840, 1100),
+            Display("above", 0, -1440, 2560, 1440),
+        ]);
+        Assert.Equal(2, sides.Count);
+        Assert.Equal(Side.Left, sides["left"]);
+        Assert.Equal(Side.Right, sides["right"]);
+    }
+}
+
+public class AmbientImageTests
+{
+    private const int W = 20, H = 4;
+
+    // 左半蓝、右半红
+    private static float[] Split()
+    {
+        var image = new float[W * H * 3];
+        for (int i = 0; i < W * H; i++)
+            image[i * 3 + (i % W < W / 2 ? 0 : 2)] = 200;
+        return image;
+    }
+
+    private static byte[] Render(Effect effect, Side side, float brightness = 1)
+    {
+        var result = new byte[W * H * 4];
+        AmbientImage.Render(effect, side, Split(), W, H, brightness, result);
+        return result;
+    }
+
+    [Fact]
+    public void BlurKeepsFlatImageUnchanged()
+    {
+        var image = Enumerable.Repeat(100f, W * H * 3).ToArray();
+        AmbientImage.Blur(image, W, H, 4);
+        Assert.All(image, v => Assert.Equal(100f, v, 0.01f));
+    }
+
+    [Fact]
+    public void MirrorPutsMainScreenEdgeNextToMainScreen()
+    {
+        // 左侧屏幕的右边缘应当是主屏左边缘的颜色（蓝）
+        var image = Render(Effect.Mirror, Side.Left, 0.5f);
+        Assert.Equal(100, image[(W - 1) * 4]);
+        Assert.Equal(0, image[(W - 1) * 4 + 2]);
+        Assert.Equal(255, image[(W - 1) * 4 + 3]);
+    }
+
+    [Fact]
+    public void GlowUsesFacingEdgeAndFadesOut()
+    {
+        var left = Render(Effect.Theater, Side.Left);
+        Assert.Equal(200, left[(W - 1) * 4]);
+        Assert.Equal(0, left[0]);
+
+        var right = Render(Effect.Theater, Side.Right);
+        Assert.Equal(200, right[2]);
+        Assert.Equal(0, right[(W - 1) * 4 + 2]);
+    }
+}
+
+public class ProtocolTests
+{
+    [Fact]
+    public void ParsesConfigFromFrontend()
+    {
+        var command = Protocol.Parse("""
+            {"type":"config","config":{"auto":true,"opacity":70,"effect":"theater","ruleMode":"include",
+             "apps":[{"exe":"vlc.exe","trigger":"focus"},{"exe":"game.exe"}],
+             "displays":{"A":{"enabled":false,"opacity":null},"B":{"opacity":30}}}}
+            """)!;
+        var config = command.Config!;
+        Assert.True(config.Auto);
+        Assert.Equal(Effect.Theater, config.Effect);
+        Assert.Equal(AppTrigger.Focus, config.Apps[0].Trigger);
+        Assert.Equal(AppTrigger.Fullscreen, config.Apps[1].Trigger);
+        Assert.False(config.ForDisplay("A").Enabled);
+        Assert.True(config.ForDisplay("B").Enabled);
+        Assert.Equal(30, config.ForDisplay("B").Opacity);
+        Assert.Null(config.ForDisplay("unknown").Opacity);
+    }
+}
+
+public class EasingTests
+{
+    [Fact]
+    public void StartsAtFromAndEndsExactlyAtTarget()
+    {
+        Assert.Equal(0.2, Easing.Interpolate(0.2, 0.8, 0), 6);
+        Assert.Equal(0.8, Easing.Interpolate(0.2, 0.8, 1));
+        Assert.Equal(0.8, Easing.Interpolate(0.2, 0.8, 5));
+        Assert.InRange(Easing.Interpolate(0.2, 0.8, 0.5), 0.5, 0.8);
+    }
+}

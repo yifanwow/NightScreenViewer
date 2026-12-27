@@ -54,54 +54,6 @@ h1 {
   
 }
 
-.switch {
-  position: relative;
-  display: inline-block;
-  width: 60px;
-  height: 28px;
-  margin: 0 10px;
-  filter: drop-shadow(0px 0px 3px rgba(0, 0, 0, 0.3));
-}
-
-.switch input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.slider {
-  position: absolute;
-  cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: #6e6e6e;
-  transition: .4s;
-  border-radius: 28px;
-}
-
-.slider:before {
-  position: absolute;
-  content: "";
-  height: 20px;
-  width: 20px;
-  left: 5px;
-  bottom: 4px;
-  
-  background-color: rgb(173, 173, 173);
-  transition: .4s;
-  border-radius: 50%;
-}
-
-input:checked + .slider {
-  background-color: #563dc4;
-}
-
-input:checked + .slider:before {
-  transform: translateX(27px);
-}
-
 .button {
   border: none;
   color: rgb(196, 196, 196);
@@ -207,8 +159,11 @@ label {
   text-shadow: 0px 0px 5px rgba(0, 0, 0, 0.514);
 }
 
-.button1 a{  
-   transition: transform 0.37s ease-in-out, color 0.7s ease;
+.button1 {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
 }
 
 .button1 svg{
@@ -243,4 +198,25 @@ label {
   opacity: 0.5;  /* 使元素变灰 */
   pointer-events: none;  /* 禁用所有鼠标事件 */
   transition: opacity 0.5s;
+}
+
+.status {
+  min-height: 1.2em;
+  margin: 10px 0 0;
+  font-size: 0.85rem;
+  color: #a5a5ae;
+}
+
+.status.error {
+  color: #f0a0a0;
+}
+
+:focus-visible {
+  outline: 2px solid #d581e0;
+  outline-offset: 2px;
+}
+
+.container.home {
+  width: min(400px, calc(100% - 30px));
+  padding: 30px 45px;
 }

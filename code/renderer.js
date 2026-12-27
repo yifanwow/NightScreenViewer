@@ -1,120 +1,61 @@
-document.addEventListener("DOMContentLoaded", () => {
-  console.log("DOM content loaded");
+// 主页面：只负责展示状态和转发操作，真正的状态在主进程里
+const $ = (id) => document.getElementById(id);
+const effectBoxes = [$('theater'), $('mirror')];
+const slider = $('opacity');
 
-  // 等待 index_html_template.js 完成 DOM 操作
-  setTimeout(() => {
-    document.getElementById("autoOn").addEventListener("click", function () {
-      const button = this;
-      const isOn = button.classList.contains("button-on");
-      console.log("AutoOn button clicked, isOn:", isOn);
+function describe({ settings, active, app, displays, error }) {
+  if (error) return error;
+  if (displays.length === 1) return 'Connect a second screen to use dimming';
+  if (settings.auto && active) return `Dimming for ${app ?? 'a full-screen app'}`;
+  if (settings.auto) return 'Waiting for a full-screen app';
+  return '';
+}
 
-      if (isOn) {
-        button.classList.remove("button-on");
-        button.classList.add("button-off");
-        button.textContent = "Auto Off";
-      } else {
-        button.classList.remove("button-off");
-        button.classList.add("button-on");
-        button.textContent = "Auto On";
-      }
-      window.electron.sendMessage(isOn ? "autoOn" : "autoOff");
-    });
+function render(state) {
+  const { settings, active } = state;
+  $('toggle').checked = active;
 
-    const opacitySlider = document.getElementById("opacity");
-    const opacityValue = document.getElementById("opacityValue");
-    console.log("Opacity slider and value elements:", opacitySlider, opacityValue);
+  $('auto').textContent = settings.auto ? 'Auto: On' : 'Auto: Off';
+  $('auto').classList.toggle('button-on', settings.auto);
+  $('auto').classList.toggle('button-off', !settings.auto);
 
-    // 防抖函数
-    function debounce(func, wait) {
-      let timeout;
-      return function (...args) {
-        const context = this;
-        clearTimeout(timeout);
-        timeout = setTimeout(() => func.apply(context, args), wait);
-      };
-    }
+  for (const box of effectBoxes) box.checked = settings.effect === box.dataset.effect;
 
-    // 更新不透明度并发送消息的函数
-    const updateOpacity = debounce((value) => {
-      console.log(`Updating opacity to ${value}`);
-      window.electron.sendMessage(`setOpacity:${value}`);
-    }, 520); // 0.52秒钟防抖时间
+  if (document.activeElement !== slider || Number(slider.value) !== settings.opacity) {
+    slider.value = settings.opacity;
+  }
+  $('opacityValue').textContent = `${settings.opacity}%`;
+  paintSlider(slider);
 
-    function updateRangeBackground(value) {
-      const percentage = value + '%';
-      opacitySlider.style.background = `linear-gradient(to right, #5d4164 ${percentage}, #b9b9b9 ${percentage})`;
-      console.log(`Range background updated to ${percentage}`);
-    }
+  // 只有主屏两侧的屏幕时，镜像 / 剧场模式下没有可调的遮罩
+  const locked =
+    settings.effect !== 'none' && state.displays.every((display) => display.primary || display.ambient);
+  $('opacityControls').classList.toggle('disabled', locked);
+  slider.disabled = locked;
 
-    opacitySlider.oninput = function () {
-      opacityValue.textContent = `${this.value}%`;
-      updateOpacity(this.value); // 调用防抖函数
-      updateRangeBackground(this.value);
-      console.log(`Opacity slider input changed to ${this.value}%`);
-    };
+  $('status').textContent = describe(state);
+  $('status').classList.toggle('error', Boolean(state.error));
+}
 
-    document.getElementById("decrease").addEventListener("click", () => {
-      let newValue = parseInt(opacitySlider.value) - 5;
-      if (newValue < 0) newValue = 0;
-      opacitySlider.value = newValue;
-      opacitySlider.oninput();
-      console.log("Decrease button clicked, new value:", newValue);
-    });
+function setOpacity(value) {
+  slider.value = value;
+  $('opacityValue').textContent = `${slider.value}%`;
+  paintSlider(slider);
+  window.nsv.updateSettings({ opacity: Number(slider.value) });
+}
 
-    document.getElementById("increase").addEventListener("click", () => {
-      let newValue = parseInt(opacitySlider.value) + 5;
-      if (newValue > 100) newValue = 100;
-      opacitySlider.value = newValue;
-      opacitySlider.oninput();
-      console.log("Increase button clicked, new value:", newValue);
-    });
-
-    document.getElementById("toggle").addEventListener("change", function () {
-      const isChecked = this.checked;
-      console.log("Toggle changed, isChecked:", isChecked);
-
-      window.electron
-        .sendMessage("autoOff")
-        .then(() => {
-          const autoOnButton = document.getElementById("autoOn");
-          autoOnButton.classList.remove("button-off");
-          autoOnButton.classList.add("button-on");
-          autoOnButton.textContent = "Auto On";
-
-          return window.electron.sendMessage(
-            isChecked ? "startBlackScreen" : "stopBlackScreen"
-          );
-        })
-        .then(() => {
-          if (isChecked) {
-            setTimeout(() => {
-              const currentOpacity = opacitySlider.value;
-              window.electron.sendMessage(`setOpacity:${currentOpacity}`);
-              console.log(`Black screen started with opacity ${currentOpacity}`);
-            }, 1000); // 一秒钟延时
-          }
-        });
-    });
-
-    window.electron.receiveMessage((data) => {
-      console.log("Message from REC:", data);
-      const toggle = document.getElementById("toggle");
-      if (data === "fullscreen.") {
-        if (!toggle.checked) {
-          window.electron.sendMessage("startBlackScreen");
-          setTimeout(() => {
-            const currentOpacity = opacitySlider.value;
-            window.electron.sendMessage(`setOpacity:${currentOpacity}`);
-          }, 1000); // 一秒钟延时
-          toggle.checked = true;
-        }
-      } else if (data === "exitfullscreen.") {
-        toggle.checked = false;
-        window.electron.sendMessage("stopBlackScreen");
-      }
-    });
-
-    // 初始化滑块背景
-    updateRangeBackground(opacitySlider.value);
-  }, 0); // 确保在 DOMContentLoaded 之后立即执行
+$('toggle').addEventListener('change', (event) => window.nsv.setDimming(event.target.checked));
+$('auto').addEventListener('click', () => {
+  window.nsv.updateSettings({ auto: !$('auto').classList.contains('button-on') });
 });
+for (const box of effectBoxes) {
+  box.addEventListener('change', () => {
+    window.nsv.updateSettings({ effect: box.checked ? box.dataset.effect : 'none' });
+  });
+}
+slider.addEventListener('input', () => setOpacity(slider.value));
+$('decrease').addEventListener('click', () => setOpacity(Number(slider.value) - 5));
+$('increase').addEventListener('click', () => setOpacity(Number(slider.value) + 5));
+
+window.nsv.onState(render);
+window.nsv.getState().then(render);

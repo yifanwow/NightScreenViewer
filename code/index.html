@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Night Screen Viewer</title>
   <link rel="stylesheet" href="styles.css">
@@ -9,12 +10,47 @@
   <link rel="stylesheet" href="mirrorFunction.css">
 </head>
 <body>
-  <div class="background"></div>
-  <div id="app" class="app-container"></div>
-  <script src="index_html_template.js"></script>
+  <div class="container home">
+    <h1>Night Screen Viewer</h1>
+    <div class="toggle-container">
+      <div class="checkbox-wrapper-5">
+        <div class="check">
+          <input id="toggle" type="checkbox" aria-label="Dim screens">
+          <label for="toggle"></label>
+        </div>
+      </div>
+      <button id="auto" class="button button-off">Auto: Off</button>
+    </div>
+
+    <div>
+      <div class="checkbox-wrapper-47">
+        <input type="checkbox" id="theater" data-effect="theater">
+        <label for="theater" title="The edges of the main screen glow onto the screens beside it">Theater Mode</label>
+      </div>
+      <div class="checkbox-wrapper-47">
+        <input type="checkbox" id="mirror" data-effect="mirror">
+        <label for="mirror" title="The screens beside the main one show a blurred reflection of it">Mirror Mode</label>
+      </div>
+    </div>
+
+    <div class="input-container" id="opacityControls">
+      <button id="decrease" class="button1" aria-label="Decrease opacity">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M12 2C6.49 2 2 6.49 2 12C2 17.51 6.49 22 12 22C17.51 22 22 17.51 22 12C22 6.49 17.51 2 12 2ZM15.92 12.75H7.92C7.51 12.75 7.17 12.41 7.17 12C7.17 11.59 7.51 11.25 7.92 11.25H15.92C16.33 11.25 16.67 11.59 16.67 12C16.67 12.41 16.34 12.75 15.92 12.75Z" fill="currentColor"></path>
+        </svg>
+      </button>
+      <input type="range" id="opacity" min="0" max="100" value="50">
+      <button id="increase" class="button1" aria-label="Increase opacity">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M13 9C13 8.44772 12.5523 8 12 8C11.4477 8 11 8.44772 11 9V11H9C8.44772 11 8 11.4477 8 12C8 12.5523 8.44772 13 9 13H11V15C11 15.5523 11.4477 16 12 16C12.5523 16 13 15.5523 13 15V13H15C15.5523 13 16 12.5523 16 12C16 11.4477 15.5523 11 15 11H13V9ZM2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12Z" fill="currentColor"></path>
+        </svg>
+      </button>
+    </div>
+    <label for="opacity">Opacity: <span id="opacityValue">50%</span></label>
+    <p id="status" class="status"></p>
+  </div>
+  <img src="./IMG/logo/nsv_logo_img.png" class="bottom-right-logo" alt="">
+  <script src="slider.js"></script>
   <script src="renderer.js"></script>
-  <script src="mirrormode.js"></script> <!-- 镜像模式脚本 -->
-  <script src="theatermode.js"></script>
-  
 </body>
 </html>

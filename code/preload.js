@@ -1,12 +1,13 @@
-const { contextBridge, ipcRenderer } = require('electron/renderer');
+const { contextBridge, ipcRenderer } = require('electron');
 
-contextBridge.exposeInMainWorld('electron', {
-  sendMessage: (message) => {
-    return new Promise((resolve) => {
-      ipcRenderer.once('message-received', () => resolve());
-      ipcRenderer.send('message', message);
-    });
-  },
-  receiveMessage: (callback) => ipcRenderer.on('backend-message', (_event, data) => callback(data)),
+contextBridge.exposeInMainWorld('nsv', {
+  getState: () => ipcRenderer.invoke('get-state'),
+  onState: (callback) => ipcRenderer.on('state', (_event, state) => callback(state)),
+  updateSettings: (patch) => ipcRenderer.send('update-settings', patch),
+  setDimming: (on) => ipcRenderer.send('set-dimming', on),
+  listApps: () => ipcRenderer.send('list-apps'),
+  browseApp: () => ipcRenderer.invoke('browse-app'),
+  suspendHotkeys: () => ipcRenderer.send('suspend-hotkeys'),
+  resumeHotkeys: () => ipcRenderer.send('resume-hotkeys'),
   goBack: () => ipcRenderer.send('go-back')
 });

@@ -1,33 +1,48 @@
 {
   "name": "nightscreenviewer",
-  "version": "1.0.0",
-  "description": "A simple Electron app for NightScreenViewer",
+  "version": "1.1.0",
+  "description": "Dims your secondary monitors while the primary one is in full-screen use",
+  "author": "Yifan Yu",
   "main": "main.js",
   "scripts": {
+    "build:backend": "dotnet build ../backend/NightScreenViewerBackend -c Release -v quiet --nologo",
+    "publish:backend": "dotnet publish ../backend/NightScreenViewerBackend -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o backend",
+    "prestart": "npm run build:backend",
     "start": "electron .",
-    "dist": "electron-builder"
+    "test": "node --test",
+    "predist": "npm run publish:backend",
+    "dist": "electron-builder --publish never"
   },
   "build": {
-    "appId": "com.yourdomain.nightscreenviewer",
+    "appId": "com.yifanovo.nightscreenviewer",
+    "productName": "Night Screen Viewer",
     "files": [
-      "src/**/*",
-      "main.js",
-      "menu.js",
-      "preload.js",
-      "backend/build/**/*"
+      "*.js",
+      "*.html",
+      "*.css",
+      "IMG/**/*",
+      "!**/*.psd"
     ],
-    "extraResources": {
-      "from": "backend/build",
-      "to": "build"
-    },
+    "extraResources": [
+      {
+        "from": "backend",
+        "to": "backend"
+      }
+    ],
+    "electronLanguages": [
+      "en-US",
+      "zh-CN"
+    ],
     "win": {
       "target": "nsis",
-      "icon": "src/IMG/logo/logo2.ico"
+      "icon": "IMG/logo/logo.png"
+    },
+    "directories": {
+      "output": "dist"
     }
   },
   "devDependencies": {
-    "electron": "latest",
-    "electron-builder": "latest",
-    "node-ipc": "latest"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
   }
 }
