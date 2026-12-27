@@ -121,6 +121,23 @@ public class AmbientImageTests
         Assert.Equal(255, image[(W - 1) * 4 + 3]);
     }
 
+    [Theory]
+    [InlineData(Side.Left)]
+    [InlineData(Side.Right)]
+    public void MirrorFadesToBlackAwayFromMainScreen(Side side)
+    {
+        var white = Enumerable.Repeat(200f, W * H * 3).ToArray();
+        var image = new byte[W * H * 4];
+        AmbientImage.Render(Effect.Mirror, side, white, W, H, 1, image);
+        // 从紧贴主屏的一列开始，向外排列
+        var row = Enumerable.Range(0, W).Select(i => image[(side == Side.Left ? W - 1 - i : i) * 4]).ToArray();
+
+        Assert.Equal(200, row[0]);
+        Assert.Equal(row.OrderByDescending(v => v), row);
+        Assert.InRange(row[W / 2], 0, 40);
+        Assert.All(row[(W * 7 / 10)..], v => Assert.Equal(0, v));
+    }
+
     [Fact]
     public void GlowUsesFacingEdgeAndFadesOut()
     {

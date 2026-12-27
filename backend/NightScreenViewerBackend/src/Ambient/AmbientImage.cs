@@ -7,6 +7,10 @@ namespace NightScreenViewerBackend;
 public static class AmbientImage
 {
     private const float EdgeFraction = 0.15f; // 剧场模式取主屏边缘 15% 的颜色
+    private const float MirrorReach = 0.65f; // 镜像的光在副屏宽度的 65% 处完全消失
+
+    /// <summary>镜像要模糊到只剩光斑；剧场模式只取边缘颜色，需要保留上下方向的变化。</summary>
+    public static int BlurRadius(Effect effect) => effect == Effect.Mirror ? 7 : 4;
 
     /// <summary>三次盒式模糊，近似高斯模糊。</summary>
     public static void Blur(float[] image, int width, int height, int radius)
@@ -47,17 +51,25 @@ public static class AmbientImage
         if (effect == Effect.Theater)
             RenderGlow(side, src, width, height, brightness, dst);
         else
-            RenderMirror(src, width, height, brightness, dst);
+            RenderMirror(side, src, width, height, brightness, dst);
     }
 
-    /// <summary>左右翻转，使副屏靠近主屏的一侧与主屏边缘的颜色相接。</summary>
-    private static void RenderMirror(float[] src, int width, int height, float brightness, byte[] dst)
+    /// <summary>
+    /// 主屏的倒影：左右翻转，使靠近主屏的一侧与主屏边缘的颜色相接，并随距离平滑变暗，
+    /// 到副屏中间已接近全黑。
+    /// </summary>
+    private static void RenderMirror(
+        Side side, float[] src, int width, int height, float brightness, byte[] dst)
     {
-        for (int y = 0; y < height; y++)
         for (int x = 0; x < width; x++)
         {
-            int from = (y * width + (width - 1 - x)) * 3;
-            Write(dst, (y * width + x) * 4, src[from], src[from + 1], src[from + 2], brightness);
+            float t = Math.Min(Distance(side, x, width) / MirrorReach, 1);
+            float scale = (1 - t * t * (3 - 2 * t)) * brightness; // smoothstep，两端都没有明显边界
+            for (int y = 0; y < height; y++)
+            {
+                int from = (y * width + (width - 1 - x)) * 3;
+                Write(dst, (y * width + x) * 4, src[from], src[from + 1], src[from + 2], scale);
+            }
         }
     }
 
@@ -79,12 +91,16 @@ public static class AmbientImage
             }
             for (int x = 0; x < width; x++)
             {
-                float distance = (side == Side.Left ? width - 1 - x : x) / (float)Math.Max(1, width - 1);
+                float distance = Distance(side, x, width);
                 float falloff = (1 - distance) * (1 - distance) * brightness / edge;
                 Write(dst, (y * width + x) * 4, b, g, r, falloff);
             }
         }
     }
+
+    /// <summary>到主屏一侧的距离：0 为紧贴主屏，1 为最远端。</summary>
+    private static float Distance(Side side, int x, int width) =>
+        (side == Side.Left ? width - 1 - x : x) / (float)Math.Max(1, width - 1);
 
     private static void Write(byte[] dst, int i, float b, float g, float r, float scale)
     {

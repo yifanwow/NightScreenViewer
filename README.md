@@ -144,7 +144,7 @@ Users can customize the opacity of the darkening overlay on the secondary screen
 |---|---|
 | 开关 | 手动开启或关闭调暗；手动操作会关闭自动模式 |
 | Auto | 主显示器上的应用进入全屏时自动调暗，退出后恢复 |
-| Mirror Mode | 主屏左右相邻的屏幕显示主屏画面的模糊倒影 |
+| Mirror Mode | 主屏画面的模糊倒影像光一样映在左右相邻的屏幕上，越远越暗，到屏幕中间基本全黑 |
 | Theater Mode | 主屏边缘的颜色向左右相邻的屏幕发散，越远越暗 |
 
 镜像 / 剧场模式只作用于主屏左右相邻的屏幕，亮度在设置中调整；其他副屏仍按不透明度调暗。
@@ -183,7 +183,7 @@ npm test         # 前端，在 code 目录执行
 |---|---|
 | Switch | Turns dimming on or off by hand; this also turns auto mode off |
 | Auto | Dims while an app on the primary monitor is full-screen |
-| Mirror Mode | The screens beside the primary one show a blurred reflection of it |
+| Mirror Mode | A blurred reflection of the primary screen lights the near side of the screens beside it and fades to black around their middle |
 | Theater Mode | The edge colors of the primary screen glow onto the screens beside it |
 
 Mirror and theater mode only affect the nearest screens left and right of the primary one, with their brightness set in the settings. Other screens are dimmed as usual.

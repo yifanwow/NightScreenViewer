@@ -13,7 +13,6 @@ internal sealed class AmbientSession(MessageWriter output)
     private const int FrameMs = 33;
     private const int RetryMs = 500;
     private const float Smoothing = 0.25f; // 每帧向新画面靠近的比例，避免闪烁
-    private const int BlurRadius = 4;
 
     private sealed record Job(string DeviceName, AmbientTarget[] Targets, float Brightness);
 
@@ -76,20 +75,32 @@ internal sealed class AmbientSession(MessageWriter output)
         var current = new float[width * height * 3];
         var pixels = new byte[width * height * 4];
         var surfaces = new Dictionary<IntPtr, AmbientSurface>();
+        float[]? latest = null; // 未模糊的最新画面，切换效果时用来重新模糊
         float[]? wanted = null;
+        int radius = 0;
         try
         {
             while (_job is { } job && job.DeviceName == deviceName)
             {
                 long started = Environment.TickCount64;
 
-                if (capture.TryGetFrame(FrameMs) is { } frame)
+                var frame = capture.TryGetFrame(FrameMs);
+                if (frame is not null)
                 {
-                    AmbientImage.Blur(frame, width, height, BlurRadius);
-                    if (wanted is null)
-                        frame.CopyTo(current, 0); // 第一帧直接显示
-                    wanted = frame;
+                    latest = frame;
                     onFrame();
+                }
+
+                // 切换效果的过渡期间，当前效果的遮罩排在正在淡出的旧遮罩之前
+                int newRadius = AmbientImage.BlurRadius(job.Targets[0].Effect);
+                if (latest is not null && (frame is not null || newRadius != radius))
+                {
+                    radius = newRadius;
+                    bool first = wanted is null;
+                    wanted = (float[])latest.Clone();
+                    AmbientImage.Blur(wanted, width, height, radius);
+                    if (first)
+                        wanted.CopyTo(current, 0); // 第一帧直接显示
                 }
 
                 foreach (var stale in surfaces.Keys.Except(job.Targets.Select(t => t.Window)).ToList())
