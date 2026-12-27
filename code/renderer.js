@@ -80,6 +80,7 @@ function renderHome() {
   const glow = settings.effect !== 'none';
   $('opacityRow').hidden = glow && displays.every((display) => display.primary || display.ambient);
   $('brightnessRow').hidden = !glow;
+  $('blurRow').hidden = settings.effect !== 'mirror';
 }
 
 $('toggle').addEventListener('change', (event) => window.nsv.setDimming(event.target.checked));
@@ -92,6 +93,7 @@ for (const button of $('modes').children) {
 const SLIDERS = {
   opacity: (value) => `${value}%`,
   ambientBrightness: (value) => `${value}%`,
+  mirrorBlur: (value) => `${value}%`,
   fadeMs: (value) => (value === 0 ? t('off') : t('seconds', { value: (value / 1000).toFixed(1) }))
 };
 

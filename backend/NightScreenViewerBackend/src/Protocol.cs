@@ -30,6 +30,9 @@ public sealed record EngineConfig
     public int Opacity { get; init; } = 50;
     public Effect Effect { get; init; }
     public int AmbientBrightness { get; init; } = 60;
+
+    /// <summary>镜像的模糊强度，0–100。</summary>
+    public int MirrorBlur { get; init; } = 50;
     public int FadeMs { get; init; } = 600;
 
     /// <summary>自动模式下，没有单独设置的程序全屏时也触发。</summary>

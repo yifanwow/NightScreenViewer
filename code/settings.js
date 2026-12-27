@@ -78,6 +78,7 @@ function normalize(value) {
     opacity: integer(raw.opacity, 0, 100, 50),
     effect: oneOf(raw.effect, EFFECTS),
     ambientBrightness: integer(raw.ambientBrightness, 10, 100, 60),
+    mirrorBlur: integer(raw.mirrorBlur, 0, 100, 50),
     fadeMs: integer(raw.fadeMs, 0, 3000, 600),
     autoFullscreen: raw.autoFullscreen !== false,
     language: oneOf(raw.language, LANGUAGES),

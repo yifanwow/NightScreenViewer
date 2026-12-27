@@ -12,17 +12,20 @@ internal sealed class DimmingEngine : IDisposable
 {
     private const int PollMs = 400;
     private const int AdjustFadeMs = 150;
+    private const int PrepareMs = 120;
     private const int ExitTicks = 2; // 连续两次不满足才退出，避免弹窗、切换窗口时闪烁
 
     private readonly MessageWriter _output;
     private readonly Timer _poll = new() { Interval = PollMs };
     private readonly Timer _animation = new() { Interval = 15 };
+    private readonly Timer _prepare = new() { Interval = PrepareMs };
     private readonly WinEventProc _onWinEvent; // 必须持有引用，否则会被 GC 回收
     private readonly IntPtr[] _hooks;
     private readonly AmbientSession _ambient;
 
     private readonly Dictionary<string, OverlayWindow> _overlays = [];
     private readonly List<OverlayWindow> _retiring = []; // 正在淡出、即将销毁
+    private readonly Dictionary<string, OverlayWindow> _spares = []; // 提前创建好的隐藏窗口，开启时直接使用
     private IReadOnlyList<DisplayInfo> _displays;
     private IReadOnlyDictionary<string, Side> _neighbours;
 
@@ -44,6 +47,8 @@ internal sealed class DimmingEngine : IDisposable
 
         _poll.Tick += (_, _) => Evaluate(isTick: true);
         _animation.Tick += (_, _) => Animate();
+        _prepare.Tick += (_, _) => PrepareNext();
+        _prepare.Start();
 
         _onWinEvent = (_, _, _, _, _, _, _) => Evaluate(isTick: false);
         _hooks = new[] { EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MOVESIZEEND }
@@ -137,7 +142,10 @@ internal sealed class DimmingEngine : IDisposable
             }
             if (overlay is null && target > 0)
             {
-                overlay = _overlays[display.Id] = new OverlayWindow(display, effect);
+                if (!_spares.Remove(display.Id, out overlay))
+                    overlay = new OverlayWindow(display);
+                overlay.Show(effect);
+                _overlays[display.Id] = overlay;
                 _lastFocus = default;
                 fadeMs = _config.FadeMs;
             }
@@ -145,6 +153,25 @@ internal sealed class DimmingEngine : IDisposable
         }
         UpdateAmbient();
         Animate();
+        _prepare.Start();
+    }
+
+    /// <summary>
+    /// 补齐备用窗口，每次只建一个，避免长时间占用 UI 线程。
+    /// 动画进行中，或自动模式已触发（可能正在玩游戏）时先不建，以免造成掉帧。
+    /// </summary>
+    private void PrepareNext()
+    {
+        if (_animation.Enabled || (_config.Auto && _active))
+            return;
+        if (_toast.Prepare())
+            return;
+        var missing = _displays.FirstOrDefault(d =>
+            !d.Primary && _config.ForDisplay(d.Id).Enabled && !_spares.ContainsKey(d.Id));
+        if (missing is null)
+            _prepare.Stop();
+        else
+            _spares[missing.Id] = new OverlayWindow(missing);
     }
 
     private void Animate()
@@ -173,7 +200,8 @@ internal sealed class DimmingEngine : IDisposable
             .Select(o => new AmbientTarget(o.Handle, _neighbours[o.Display.Id], o.Effect))
             .ToArray();
         var primary = _displays.FirstOrDefault(d => d.Primary);
-        _ambient.Update(primary?.DeviceName, targets, Math.Clamp(_config.AmbientBrightness, 0, 100) / 100f);
+        _ambient.Update(primary?.DeviceName, targets, new AmbientLook(
+            Math.Clamp(_config.AmbientBrightness, 0, 100) / 100f, _config.MirrorBlur, _config.FadeMs));
     }
 
     /// <summary>
@@ -204,9 +232,10 @@ internal sealed class DimmingEngine : IDisposable
         _displays = DisplayInfo.GetAll();
         _neighbours = DisplayLayout.FindNeighbours(_displays);
 
-        var old = _overlays.Values.Concat(_retiring).ToList();
+        var old = _overlays.Values.Concat(_retiring).Concat(_spares.Values).ToList();
         _overlays.Clear();
         _retiring.Clear();
+        _spares.Clear();
         UpdateAmbient();
         old.ForEach(o => o.Dispose());
 
@@ -241,9 +270,10 @@ internal sealed class DimmingEngine : IDisposable
             UnhookWinEvent(hook);
         _poll.Dispose();
         _animation.Dispose();
-        _ambient.Update(null, [], 0);
+        _prepare.Dispose();
+        _ambient.Update(null, [], new AmbientLook(0, 0, 0));
         _toast.Dispose();
-        foreach (var overlay in _overlays.Values.Concat(_retiring))
+        foreach (var overlay in _overlays.Values.Concat(_retiring).Concat(_spares.Values))
             overlay.Dispose();
     }
 }

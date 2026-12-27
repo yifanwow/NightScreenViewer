@@ -9,8 +9,12 @@ public static class AmbientImage
     private const float EdgeFraction = 0.15f; // 剧场模式取主屏边缘 15% 的颜色
     private const float MirrorReach = 0.65f; // 镜像的光在副屏宽度的 65% 处完全消失
 
-    /// <summary>镜像要模糊到只剩光斑；剧场模式只取边缘颜色，需要保留上下方向的变化。</summary>
-    public static int BlurRadius(Effect effect) => effect == Effect.Mirror ? 7 : 4;
+    /// <summary>
+    /// 镜像的强度由用户调节：0 还能看出画面轮廓，50 只剩光斑，100 接近一片柔光。
+    /// 剧场模式只取边缘颜色，固定使用较小的半径，以保留上下方向的变化。
+    /// </summary>
+    public static int BlurRadius(Effect effect, int mirrorBlur) =>
+        effect == Effect.Mirror ? 1 + (int)MathF.Round(Math.Clamp(mirrorBlur, 0, 100) * 0.12f) : 4;
 
     /// <summary>三次盒式模糊，近似高斯模糊。</summary>
     /// <param name="temp">与 image 等长的临时空间，由调用方复用。</param>

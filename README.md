@@ -71,6 +71,10 @@ Users can customize the opacity of the darkening overlay on the secondary screen
 - 降低资源占用：托盘待机内存减少约三分之二，画面静止时光效不再重绘 √
 - 打包后自动清理旧版本 √
 
+#### *版本 - 1.3.0（12.27.26）*
+- 镜像模式可调整模糊强度 √
+- 开启更顺滑：遮罩窗口提前备好，光效从暗处渐渐亮起 √
+
 ### 整体开发
 
 1. **阶段 1：设置和初步测试**
@@ -132,6 +136,10 @@ Users can customize the opacity of the darkening overlay on the secondary screen
 - Lower resource usage: about two thirds less memory in the tray, and glow effects stop redrawing while the picture is still √
 - Older builds are removed after packaging √
 
+#### *Version - 1.3.0 (12.27.26)*
+- Adjustable blur strength in mirror mode √
+- Smoother start: overlay windows are prepared in advance and the glow rises out of the dark √
+
 ### Over All Development
 
 1. **Phase 1: Setup and Initial Testing**
@@ -163,7 +171,7 @@ Users can customize the opacity of the darkening overlay on the secondary screen
 | 屏幕 | 每块副屏可以单独停用或设置变暗程度 |
 | 通知 | 自动触发或使用快捷键、托盘时，在主屏右上角提示，可关闭 |
 
-界面支持中文和英文。镜像 / 剧场模式只作用于主屏左右相邻的屏幕，亮度在主页调整；其他副屏仍按不透明度调暗。
+界面支持中文和英文。镜像 / 剧场模式只作用于主屏左右相邻的屏幕，亮度和镜像的模糊强度在主页调整；其他副屏仍按不透明度调暗。
 
 默认快捷键（可在设置页修改或停用）：
 
@@ -204,7 +212,7 @@ npm test         # 前端，在 code 目录执行
 | Screens | Each secondary screen can be excluded or given its own dimming |
 | Notifications | Shown at the top right of the primary screen for automatic changes, hotkeys and tray actions; can be turned off |
 
-The interface is available in English and Chinese. Mirror and theater mode only affect the nearest screens left and right of the primary one, with their brightness set on the home page. Other screens are dimmed as usual.
+The interface is available in English and Chinese. Mirror and theater mode only affect the nearest screens left and right of the primary one, with brightness and mirror blur set on the home page. Other screens are dimmed as usual.
 
 Default hotkeys (change or disable them on the Settings page):
 

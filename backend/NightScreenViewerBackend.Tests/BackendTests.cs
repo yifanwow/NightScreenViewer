@@ -115,6 +115,17 @@ public class AmbientImageTests
     }
 
     [Fact]
+    public void MirrorBlurIsAdjustableAndTheaterIsNot()
+    {
+        Assert.Equal(1, AmbientImage.BlurRadius(Effect.Mirror, 0));
+        Assert.Equal(7, AmbientImage.BlurRadius(Effect.Mirror, 50));
+        Assert.Equal(13, AmbientImage.BlurRadius(Effect.Mirror, 100));
+        Assert.Equal(13, AmbientImage.BlurRadius(Effect.Mirror, 500));
+        Assert.Equal(
+            AmbientImage.BlurRadius(Effect.Theater, 0), AmbientImage.BlurRadius(Effect.Theater, 100));
+    }
+
+    [Fact]
     public void MirrorPutsMainScreenEdgeNextToMainScreen()
     {
         // 左侧屏幕的右边缘应当是主屏左边缘的颜色（蓝）
@@ -160,12 +171,13 @@ public class ProtocolTests
     public void ParsesConfigFromFrontend()
     {
         var command = Protocol.Parse("""
-            {"type":"config","config":{"auto":true,"opacity":70,"effect":"theater","autoFullscreen":false,
+            {"type":"config","config":{"auto":true,"opacity":70,"effect":"theater","mirrorBlur":80,"autoFullscreen":false,
              "apps":[{"exe":"vlc.exe","trigger":"focus","mode":"mirror"},{"exe":"game.exe"}],
              "displays":{"A":{"enabled":false,"opacity":null},"B":{"opacity":30}}}}
             """)!;
         var config = command.Config!;
         Assert.True(config.Auto);
+        Assert.Equal(80, config.MirrorBlur);
         Assert.Equal(Effect.Theater, config.Effect);
         Assert.Equal(AppTrigger.Focus, config.Apps[0].Trigger);
         Assert.Equal(AppMode.Mirror, config.Apps[0].Mode);

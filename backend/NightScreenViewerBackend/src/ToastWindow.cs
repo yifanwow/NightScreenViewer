@@ -10,7 +10,7 @@ namespace NightScreenViewerBackend;
 public enum ToastIcon { Off, Dim, Mirror, Theater }
 
 /// <summary>
-/// 主屏右上角的通知。用分层窗口直接绘制：不抢焦点、点击穿透，消失后窗口即销毁，不占资源。
+/// 主屏右上角的通知。用分层窗口直接绘制：不抢焦点、点击穿透，消失后只隐藏窗口，下次可以立即显示。
 /// </summary>
 internal sealed class ToastWindow : NativeWindow, IDisposable
 {
@@ -26,24 +26,30 @@ internal sealed class ToastWindow : NativeWindow, IDisposable
 
     public ToastWindow() => _timer.Tick += (_, _) => Animate();
 
+    /// <summary>提前创建隐藏的窗口（创建较慢）；已经有了则返回 false。</summary>
+    public bool Prepare()
+    {
+        if (Handle != IntPtr.Zero)
+            return false;
+        CreateHandle(new CreateParams
+        {
+            Caption = "NightScreenViewer Toast",
+            Style = WS_POPUP,
+            ExStyle = WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST,
+        });
+        return true;
+    }
+
     public void Show(string title, string body, ToastIcon icon, Rectangle primary)
     {
         // 连续触发时直接换内容，不重新播放进入动画
-        bool visible = Handle != IntPtr.Zero;
+        Prepare();
+        bool visible = _timer.Enabled;
         double shown = visible ? Math.Min(_clock.Elapsed.TotalMilliseconds, FadeInMs) : 0;
         if (_clock.Elapsed.TotalMilliseconds > FadeInMs + StayMs)
             shown = FadeInMs; // 正在淡出，恢复为完全显示
-        if (!visible)
-        {
-            CreateHandle(new CreateParams
-            {
-                Caption = "NightScreenViewer Toast",
-                X = primary.X,
-                Y = primary.Y,
-                Style = WS_POPUP,
-                ExStyle = WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST,
-            });
-        }
+        if (!visible) // 先移到主屏，才能得到主屏的缩放比例
+            SetWindowPos(Handle, IntPtr.Zero, primary.X, primary.Y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
 
         float scale = GetDpiForWindow(Handle) / 96f;
         _slide = (int)(Slide * scale);
@@ -66,7 +72,7 @@ internal sealed class ToastWindow : NativeWindow, IDisposable
         double leaving = elapsed - FadeInMs - StayMs;
         if (leaving >= FadeOutMs)
         {
-            Close();
+            Hide();
             return;
         }
         double visible = leaving > 0
@@ -180,19 +186,22 @@ internal sealed class ToastWindow : NativeWindow, IDisposable
         return path;
     }
 
-    private void Close()
+    private void Hide()
     {
         _timer.Stop();
         _clock.Reset();
         _image?.Dispose();
         _image = null;
         if (Handle != IntPtr.Zero)
-            DestroyHandle();
+            SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_HIDEWINDOW);
     }
 
     public void Dispose()
     {
-        Close();
+        Hide();
+        if (Handle != IntPtr.Zero)
+            DestroyHandle();
         _timer.Dispose();
     }
 }

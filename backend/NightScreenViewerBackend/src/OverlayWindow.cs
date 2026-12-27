@@ -15,14 +15,16 @@ internal sealed class OverlayWindow : NativeWindow, IDisposable
     private byte _alpha;
 
     public DisplayInfo Display { get; }
-    public Effect Effect { get; }
+    public Effect Effect { get; private set; }
     public bool IsFading => _clock.IsRunning;
     public bool IsGone => !IsFading && _to == 0;
 
-    public OverlayWindow(DisplayInfo display, Effect effect)
+    /// <summary>
+    /// 只创建，不显示。新建窗口可能要近 100 毫秒（与窗口大小无关），所以由引擎在空闲时提前创建。
+    /// </summary>
+    public OverlayWindow(DisplayInfo display)
     {
         Display = display;
-        Effect = effect;
         CreateHandle(new CreateParams
         {
             Caption = "NightScreenViewer Overlay",
@@ -34,8 +36,14 @@ internal sealed class OverlayWindow : NativeWindow, IDisposable
             ExStyle = WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST,
         });
         SetLayeredWindowAttributes(Handle, 0, 0, LWA_ALPHA);
-        SetWindowPos(Handle, HWND_TOPMOST, display.Bounds.X, display.Bounds.Y,
-            display.Bounds.Width, display.Bounds.Height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    }
+
+    /// <summary>以完全透明的状态显示，随后用 FadeTo 淡入。</summary>
+    public void Show(Effect effect)
+    {
+        Effect = effect;
+        SetWindowPos(Handle, HWND_TOPMOST, Display.Bounds.X, Display.Bounds.Y,
+            Display.Bounds.Width, Display.Bounds.Height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
     }
 
     /// <summary>从当前值平滑过渡到目标值；过渡中途可以随时改目标。</summary>
