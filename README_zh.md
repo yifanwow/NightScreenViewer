@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://nsv.yifanovo.com"><img src="docs/images/hero-zh.webp" alt="NightScreenViewer：光随影动，专注如一" width="100%"></a>
+<img src="img/nsv_logo.png" alt="NightScreenViewer 标志" width="100%">
 
 # NightScreenViewer
 
@@ -14,9 +14,13 @@ Windows 10 / 11 · 中文与 English
 
 NightScreenViewer（NSV）为多屏桌面而做。在主屏玩游戏、看电影或专心工作时，它把其他屏幕调暗，或者让画面的光延伸过去；离开后，一切恢复原样。
 
-<img src="docs/images/demo.webp" alt="从关闭依次切换到变暗、剧场和镜像" width="100%">
+<a href="https://nsv.yifanovo.com"><img src="docs/images/hero-zh.webp" alt="NightScreenViewer：光随影动，专注如一" width="100%"></a>
 
 ## 三种模式
+
+<a href="https://github.com/yifanwow/NightScreenViewer/blob/main/docs/demo.mp4"><img src="docs/images/demo.webp" alt="从关闭依次切换到变暗、剧场和镜像" width="100%"></a>
+
+<sub>点击动图可看 60 帧视频。</sub>
 
 ### 变暗
 

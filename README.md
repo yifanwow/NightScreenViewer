@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://nsv.yifanovo.com"><img src="docs/images/hero-en.webp" alt="NightScreenViewer: dim the sides, keep watching" width="100%"></a>
+<img src="img/nsv_logo.png" alt="NightScreenViewer logo" width="100%">
 
 # NightScreenViewer
 
@@ -14,9 +14,13 @@ Windows 10 / 11 · English & 中文
 
 NightScreenViewer (NSV) is for desks with more than one monitor. When you start a game, a film or focused work on the main screen, it dims the other screens or fills them with light from the picture, and brings everything back afterwards.
 
-<img src="docs/images/demo.webp" alt="Switching from off to Dim, Theater and Mirror" width="100%">
+<a href="https://nsv.yifanovo.com"><img src="docs/images/hero-en.webp" alt="NightScreenViewer: dim the sides, keep watching" width="100%"></a>
 
 ## Three modes
+
+<a href="https://github.com/yifanwow/NightScreenViewer/blob/main/docs/demo.mp4"><img src="docs/images/demo.webp" alt="Switching from off to Dim, Theater and Mirror" width="100%"></a>
+
+<sub>Click the animation for the 60 fps video.</sub>
 
 ### Dim
 
