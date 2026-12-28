@@ -18,9 +18,7 @@ NightScreenViewer (NSV) is for desks with more than one monitor. When you start 
 
 ## Three modes
 
-<a href="https://github.com/yifanwow/NightScreenViewer/blob/main/docs/demo.mp4"><img src="docs/images/demo.webp" alt="Switching from off to Dim, Theater and Mirror" width="100%"></a>
-
-<sub>Click the animation for the 60 fps video.</sub>
+<a href="https://nsv.yifanovo.com"><img src="docs/images/demo.webp" alt="Switching from off to Dim, Theater and Mirror" width="100%"></a>
 
 ### Dim
 

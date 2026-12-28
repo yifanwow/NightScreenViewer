@@ -18,9 +18,7 @@ NightScreenViewer（NSV）为多屏桌面而做。在主屏玩游戏、看电影
 
 ## 三种模式
 
-<a href="https://github.com/yifanwow/NightScreenViewer/blob/main/docs/demo.mp4"><img src="docs/images/demo.webp" alt="从关闭依次切换到变暗、剧场和镜像" width="100%"></a>
-
-<sub>点击动图可看 60 帧视频。</sub>
+<a href="https://nsv.yifanovo.com"><img src="docs/images/demo.webp" alt="从关闭依次切换到变暗、剧场和镜像" width="100%"></a>
 
 ### 变暗
 
