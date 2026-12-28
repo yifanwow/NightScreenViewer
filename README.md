@@ -7,7 +7,7 @@
 **Your main screen in focus. The others step back, or glow along with it.**<br>
 **主屏专注当下，副屏退到暗处，或随画面一起发光。**
 
-### [Download · 下载](https://github.com/yifanwow/NightScreenViewer/releases/latest)
+### [Download · 下载](https://github.com/yifanwow/NightScreenViewer/releases)
 
 [Website & live demo · 官网与在线体验](https://nsv.yifanovo.com) · [纯中文版](README_zh.md) · [Changelog · 更新记录](CHANGELOG.md)
 
@@ -87,13 +87,13 @@ All of them can be changed or disabled in the settings.<br>
 One key per mode, plus a combined key: short press for Theater, long press for Mirror. On Stream Deck +, the dial sets the dimming level, or the glow brightness in Mirror and Theater, and a press turns dimming on or off. If NSV is not running, it starts in the tray.<br>
 三种模式各有一个按键；另有一个合并按键，短按开关剧场，长按开关镜像。在 Stream Deck + 上，旋钮调整变暗程度，镜像和剧场时调整光效亮度，按下则开关调暗。NSV 没有运行时，会自动在托盘启动。
 
-Run NSV once, then download the `.streamDeckPlugin` file from [Releases](https://github.com/yifanwow/NightScreenViewer/releases/latest) and double-click it.<br>
-先运行一次 NSV，再从[发布页](https://github.com/yifanwow/NightScreenViewer/releases/latest)下载 `.streamDeckPlugin` 文件，双击安装。
+Run NSV once, then download the `.streamDeckPlugin` file from [Releases](https://github.com/yifanwow/NightScreenViewer/releases) and double-click it.<br>
+先运行一次 NSV，再从[发布页](https://github.com/yifanwow/NightScreenViewer/releases)下载 `.streamDeckPlugin` 文件，双击安装。
 
 ## Install · 安装
 
-Download and run `NightScreenViewer-Setup` from [Releases](https://github.com/yifanwow/NightScreenViewer/releases/latest). It is not code-signed yet, so Windows may show a SmartScreen warning.<br>
-从[发布页](https://github.com/yifanwow/NightScreenViewer/releases/latest)下载并运行 `NightScreenViewer-Setup`。安装包还没有代码签名，Windows 可能会弹出 SmartScreen 提示。
+Download and run `NightScreenViewer-Setup` from [Releases](https://github.com/yifanwow/NightScreenViewer/releases). It is not code-signed yet, so Windows may show a SmartScreen warning.<br>
+从[发布页](https://github.com/yifanwow/NightScreenViewer/releases)下载并运行 `NightScreenViewer-Setup`。安装包还没有代码签名，Windows 可能会弹出 SmartScreen 提示。
 
 Closing the window keeps NSV in the tray. To exit, use **Quit** in the tray menu.<br>
 关闭窗口后 NSV 会留在托盘，从托盘菜单选**退出**才会结束。

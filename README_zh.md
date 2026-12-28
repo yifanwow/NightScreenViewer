@@ -6,7 +6,7 @@
 
 **主屏专注当下，副屏退到暗处，或随画面一起发光。**
 
-### [下载](https://github.com/yifanwow/NightScreenViewer/releases/latest)
+### [下载](https://github.com/yifanwow/NightScreenViewer/releases)
 
 [官网与在线体验](https://nsv.yifanovo.com) · [English](README.md) · [更新记录](CHANGELOG.md)
 
@@ -77,11 +77,11 @@ NightScreenViewer（NSV）为多屏桌面而做。在主屏玩游戏、看电影
 
 三种模式各有一个按键；另有一个合并按键，短按开关剧场，长按开关镜像。在 Stream Deck + 上，旋钮调整变暗程度，镜像和剧场时调整光效亮度，按下则开关调暗。NSV 没有运行时，会自动在托盘启动。
 
-先运行一次 NSV，再从[发布页](https://github.com/yifanwow/NightScreenViewer/releases/latest)下载 `.streamDeckPlugin` 文件，双击安装。
+先运行一次 NSV，再从[发布页](https://github.com/yifanwow/NightScreenViewer/releases)下载 `.streamDeckPlugin` 文件，双击安装。
 
 ## 安装
 
-从[发布页](https://github.com/yifanwow/NightScreenViewer/releases/latest)下载并运行 `NightScreenViewer-Setup`。安装包还没有代码签名，Windows 可能会弹出 SmartScreen 提示。
+从[发布页](https://github.com/yifanwow/NightScreenViewer/releases)下载并运行 `NightScreenViewer-Setup`。安装包还没有代码签名，Windows 可能会弹出 SmartScreen 提示。
 
 关闭窗口后 NSV 会留在托盘，从托盘菜单选“退出”才会结束。
 
