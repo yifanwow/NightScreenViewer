@@ -4,6 +4,10 @@
 
 ## English
 
+### 1.4.4 (12.28.26)
+- New installer: choose the folder, Start menu and desktop shortcuts, and whether to start with Windows √
+- New program icon that is easy to see on light and dark backgrounds √
+
 ### 1.4.3 (12.28.26)
 - Mirror mode is much clearer at low blur: 0% shows a sharp reflection, and every step of the slider makes a difference √
 - Mirror and theater are drawn entirely on the graphics card: less CPU use than 1.4.2, with a clearer picture √
@@ -92,6 +96,10 @@
 - Animation during the status change. √
 
 ## 中文
+
+### 1.4.4（12.28.26）
+- 新的安装向导：可以选择安装位置、开始菜单和桌面快捷方式，以及是否开机启动 √
+- 新的程序图标，在深色和浅色背景上都清楚 √
 
 ### 1.4.3（12.28.26）
 - 镜像的低档模糊清晰很多：0% 能看清倒影，滑块每一格都有变化 √

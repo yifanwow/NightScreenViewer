@@ -232,7 +232,7 @@ function createWindow() {
     minHeight: 540,
     show: false,
     backgroundColor: '#100d18',
-    icon: path.join(__dirname, 'IMG/logo/logo.png'),
+    icon: path.join(__dirname, 'IMG/logo/app.ico'),
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#00000000', symbolColor: '#b9b0c9', height: 40 },
     webPreferences: {

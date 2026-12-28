@@ -12,7 +12,7 @@
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <InvariantGlobalization>true</InvariantGlobalization>
     <TieredPGO>false</TieredPGO>
-    <ApplicationIcon>..\..\code\IMG\logo\logo2.ico</ApplicationIcon>
+    <ApplicationIcon>..\..\code\IMG\logo\app.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>

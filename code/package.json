@@ -1,6 +1,6 @@
 {
   "name": "nightscreenviewer",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "description": "Dims your secondary monitors while the primary one is in full-screen use",
   "author": "Yifan Yu",
   "main": "main.js",
@@ -37,7 +37,18 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "IMG/logo/logo.png"
+      "icon": "IMG/logo/app.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "createDesktopShortcut": false,
+      "createStartMenuShortcut": false,
+      "packElevateHelper": false,
+      "installerLanguages": [
+        "en_US",
+        "zh_CN"
+      ]
     },
     "directories": {
       "output": "dist/${version}"
