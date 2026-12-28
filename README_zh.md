@@ -6,6 +6,8 @@
 
 **主屏专注当下，副屏退到暗处，或随画面一起发光。**
 
+### [下载](https://github.com/yifanwow/NightScreenViewer/releases/latest)
+
 [官网与在线体验](https://nsv.yifanovo.com) · [English](README.md) · [更新记录](CHANGELOG.md)
 
 Windows 10 / 11 · 中文与 English
@@ -75,11 +77,17 @@ NightScreenViewer（NSV）为多屏桌面而做。在主屏玩游戏、看电影
 
 三种模式各有一个按键。在 Stream Deck + 上，旋钮调整变暗程度，镜像和剧场时调整光效亮度，按下则开关调暗。NSV 没有运行时，会自动在托盘启动。
 
-用 `streamdeck/build.ps1` 生成插件，再双击 `streamdeck/dist` 里的 `.streamDeckPlugin` 安装。请先运行一次打包好的 NSV，插件才能找到它。
+先运行一次 NSV，再从[发布页](https://github.com/yifanwow/NightScreenViewer/releases/latest)下载 `.streamDeckPlugin` 文件，双击安装。
+
+## 安装
+
+从[发布页](https://github.com/yifanwow/NightScreenViewer/releases/latest)下载并运行 `NightScreenViewer-Setup`。安装包还没有代码签名，Windows 可能会弹出 SmartScreen 提示。
+
+关闭窗口后 NSV 会留在托盘，从托盘菜单选“退出”才会结束。
 
 ## 从源码构建
 
-目前还没有提供下载。需要 [Node.js](https://nodejs.org) 22+ 和 [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)。
+需要 [Node.js](https://nodejs.org) 22+ 和 [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)。
 
 ```bash
 git clone https://github.com/yifanwow/NightScreenViewer.git
@@ -89,14 +97,12 @@ npm start          # 编译并运行
 npm run dist       # 生成安装包到 code/dist/<版本号>
 ```
 
-关闭窗口后 NSV 会留在托盘，从托盘菜单选“退出”才会结束。
-
 <details>
 <summary>开发者信息</summary>
 
 - `code/`：Electron 界面
 - `backend/`：C# 后端，负责遮罩、抓屏和程序检测，通过 stdin / stdout 与界面通信，每行一条 JSON
-- `streamdeck/`：Stream Deck 插件
+- `streamdeck/`：Stream Deck 插件，用 `build.ps1` 生成
 - 设置文件：`%APPDATA%\nightscreenviewer\settings.json`
 - 测试：在仓库根目录运行 `dotnet test`，在 `code` 目录运行 `npm test`
 
