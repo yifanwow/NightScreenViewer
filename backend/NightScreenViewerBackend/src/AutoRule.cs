@@ -14,14 +14,13 @@ public static class AutoRule
         // 单独设置过的程序只按自己的规则走
         if (rule is not null)
         {
-            bool triggered = window.Fullscreen || rule.Trigger == AppTrigger.Focus;
-            return triggered ? rule.Mode switch
+            return (window.Fullscreen ? rule.Fullscreen : rule.Windowed) switch
             {
                 AppMode.Dim => Effect.None,
                 AppMode.Mirror => Effect.Mirror,
                 AppMode.Theater => Effect.Theater,
                 _ => null,
-            } : null;
+            };
         }
         return config.AutoFullscreen && window.Fullscreen ? config.Effect : null;
     }

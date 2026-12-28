@@ -462,6 +462,19 @@ select option {
   color: var(--muted);
 }
 
+.when {
+  flex: none;
+  width: 116px;
+}
+
+.when small {
+  margin: 0 0 4px 2px;
+}
+
+.when select {
+  width: 100%;
+}
+
 .add select {
   flex: 1;
 }

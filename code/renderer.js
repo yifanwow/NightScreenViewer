@@ -78,7 +78,7 @@ function renderHome() {
   }
   // 光效模式下其他副屏是纯黑，变暗程度只对自动触发“变暗”的程序还有用
   const glow = settings.effect !== 'none';
-  $('opacityRow').hidden = glow && !(settings.auto && settings.apps.some((app) => app.mode === 'dim'));
+  $('opacityRow').hidden = glow && !(settings.auto && settings.apps.some((app) => app.fullscreen === 'dim' || app.windowed === 'dim'));
   $('brightnessRow').hidden = !glow;
   $('blurRow').hidden = settings.effect !== 'mirror';
 }
@@ -123,7 +123,7 @@ function addApp(exe) {
   const { apps } = state.settings;
   if (!exe || apps.some((app) => app.exe === exe)) return;
   // 添加程序就是希望它自动触发，所以同时打开自动模式
-  update({ auto: true, apps: [...apps, { exe, trigger: 'fullscreen', mode: 'dim' }] });
+  update({ auto: true, apps: [...apps, { exe, fullscreen: 'dim', windowed: 'off' }] });
 }
 
 function buildApps() {
@@ -132,37 +132,32 @@ function buildApps() {
     update({ apps: apps.map((app) => (app.exe === exe ? { ...app, ...patch } : app)) });
 
   if (!apps.length) return [element('div', { className: 'empty', textContent: t('noApps') })];
-  return apps.map(({ exe, trigger, mode }) => {
+  return apps.map(({ exe, ...rule }) => {
     const app = exe.replace(/\.exe$/, '');
-    const modes = element(
-      'select',
-      { ariaLabel: t('modeFor', { app }), onchange: (event) => change(exe, { mode: event.target.value }) },
-      ...['dim', 'mirror', 'theater'].map((value) => element('option', { value, textContent: t(value) })),
-      element('option', { value: 'off', textContent: t('never') })
-    );
-    modes.value = mode;
-
-    const row = element('div', { className: 'row' }, element('span', {}, element('b', { textContent: app })));
-    if (mode !== 'off') {
-      row.append(
-        segmented(
-          [
-            { value: 'fullscreen', label: t('whenFullscreen') },
-            { value: 'focus', label: t('whenFocused'), title: t('whenFocusedNote') }
-          ],
-          trigger,
-          (value) => change(exe, { trigger: value })
-        )
+    const modeSelect = (when, label, title) => {
+      const select = element(
+        'select',
+        { ariaLabel: `${app} · ${label}`, onchange: (event) => change(exe, { [when]: event.target.value }) },
+        ...['dim', 'mirror', 'theater'].map((value) => element('option', { value, textContent: t(value) })),
+        element('option', { value: 'off', textContent: t('never') })
       );
-    }
+      select.value = rule[when];
+      return element('label', { className: 'when', title }, element('small', { textContent: label }), select);
+    };
     const remove = element('button', {
       className: 'icon-button',
       ariaLabel: t('remove', { app }),
       innerHTML: '<svg><use href="#i-close"/></svg>',
       onclick: () => update({ apps: apps.filter((other) => other.exe !== exe) })
     });
-    row.append(modes, remove);
-    return row;
+    return element(
+      'div',
+      { className: 'row' },
+      element('span', {}, element('b', { textContent: app })),
+      modeSelect('fullscreen', t('whenFullscreen'), ''),
+      modeSelect('windowed', t('whenWindowed'), t('whenWindowedNote')),
+      remove
+    );
   });
 }
 

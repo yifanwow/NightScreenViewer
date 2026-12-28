@@ -20,4 +20,10 @@
     <PackageReference Include="Vortice.DXGI" Version="3.6.2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- 由 backend/build-shaders.ps1 从 Ambient.hlsl 生成 -->
+    <EmbeddedResource Include="src\Ambient\Shaders\*.cso" LogicalName="%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="NightScreenViewerBackend.Tests" />
+  </ItemGroup>
+
 </Project>

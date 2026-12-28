@@ -15,10 +15,9 @@ public enum Effect { None, Mirror, Theater }
 /// <summary>某个程序触发时使用的模式；Off 表示遇到它时不要变暗。</summary>
 public enum AppMode { Dim, Mirror, Theater, Off }
 
-public enum AppTrigger { Fullscreen, Focus }
-
+/// <summary>一个程序的规则：全屏时，以及没有全屏但窗口在最前时，各用什么模式。</summary>
 public sealed record AppRule(
-    string Exe, AppTrigger Trigger = AppTrigger.Fullscreen, AppMode Mode = AppMode.Dim);
+    string Exe, AppMode Fullscreen = AppMode.Dim, AppMode Windowed = AppMode.Off);
 
 /// <param name="Opacity">null 表示跟随全局不透明度。</param>
 public sealed record DisplaySettings(bool Enabled = true, int? Opacity = null);

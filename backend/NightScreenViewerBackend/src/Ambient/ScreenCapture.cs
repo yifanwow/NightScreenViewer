@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using SharpGen.Runtime;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
@@ -9,26 +8,25 @@ using static Vortice.DXGI.DXGI;
 namespace NightScreenViewerBackend;
 
 /// <summary>
-/// 用 Desktop Duplication 抓取一块屏幕，并由显卡缩小（mipmap）到 100 像素宽以内再读回，
-/// 全分辨率画面始终留在显存里。
+/// 用 Desktop Duplication 抓取一块屏幕，并由显卡缩小（mipmap）到需要的大小。
+/// 画面始终留在显存里。
 /// </summary>
 internal sealed class ScreenCapture : IDisposable
 {
-    private const int MaxWidth = 100;
-
     private readonly IDXGIFactory2 _factory;
     private readonly ID3D11Device _device;
     private readonly ID3D11DeviceContext _context;
     private readonly IDXGIOutputDuplication _duplication;
     private ID3D11Texture2D? _mips;
     private ID3D11ShaderResourceView? _mipsView;
-    private ID3D11Texture2D? _staging;
-    private readonly int _level;
-    private readonly float[] _pixels; // 每帧复用，避免持续分配内存
-    private readonly byte[] _row;
+    private ID3D11ShaderResourceView? _picture;
+    private readonly int _coarsest;
+    private readonly int _screenHeight;
+    private int _level = -1;
 
-    public int Width { get; }
-    public int Height { get; }
+    public int ScreenWidth { get; }
+    public int Width { get; private set; }
+    public int Height { get; private set; }
 
     public ScreenCapture(string deviceName)
     {
@@ -55,13 +53,22 @@ internal sealed class ScreenCapture : IDisposable
         }
 
         var mode = _duplication.Description.ModeDescription;
-        int width = (int)mode.Width, height = (int)mode.Height;
-        while (width >> _level > MaxWidth)
-            _level++;
-        Width = Math.Max(1, width >> _level);
-        Height = Math.Max(1, height >> _level);
-        _pixels = new float[Width * Height * 3];
-        _row = new byte[Width * 4];
+        ScreenWidth = (int)mode.Width;
+        _screenHeight = (int)mode.Height;
+        _coarsest = AmbientImage.CoarsestLevel(ScreenWidth);
+    }
+
+    /// <summary>设置缩小的级数，抓取第一帧之前必须调用。没有变化时返回 false。</summary>
+    public bool SetLevel(int level)
+    {
+        if (level == _level)
+            return false;
+        _level = level;
+        Width = Math.Max(1, ScreenWidth >> level);
+        Height = Math.Max(1, _screenHeight >> level);
+        _picture?.Dispose();
+        _picture = null;
+        return true;
     }
 
     private static (IDXGIAdapter1, IDXGIOutput1) FindOutput(IDXGIFactory2 factory, string deviceName)
@@ -81,19 +88,26 @@ internal sealed class ScreenCapture : IDisposable
         throw new InvalidOperationException($"Display {deviceName} not found.");
     }
 
-    /// <summary>画面在超时前没有变化时返回 null。返回的数组会被下一帧覆盖。</summary>
-    public float[]? TryGetFrame(int timeoutMs)
+    public AmbientRenderer CreateRenderer() => new(_device, _context);
+
+    /// <summary>最近一帧缩小后的画面，必须先抓到过一帧。</summary>
+    public ID3D11ShaderResourceView Picture =>
+        _picture ??= _device.CreateShaderResourceView(_mips!, new ShaderResourceViewDescription(
+            _mips!, ShaderResourceViewDimension.Texture2D, Format.B8G8R8A8_UNorm, (uint)_level, 1));
+
+    /// <summary>更新 <see cref="Picture"/>。画面在超时前没有变化时返回 false。</summary>
+    public bool TryGetFrame(int timeoutMs)
     {
         var result = _duplication.AcquireNextFrame((uint)timeoutMs, out var info, out var resource);
         if (result == Vortice.DXGI.ResultCode.WaitTimeout)
-            return null;
+            return false;
         result.CheckError();
         try
         {
             using (resource)
             {
                 if (info.LastPresentTime == 0)
-                    return null; // 只有鼠标移动
+                    return false; // 只有鼠标移动
                 using var texture = resource!.QueryInterface<ID3D11Texture2D>();
                 Downscale(texture);
             }
@@ -102,7 +116,7 @@ internal sealed class ScreenCapture : IDisposable
         {
             _duplication.ReleaseFrame();
         }
-        return ReadBack();
+        return true;
     }
 
     private void Downscale(ID3D11Texture2D frame)
@@ -110,7 +124,7 @@ internal sealed class ScreenCapture : IDisposable
         if (_mips is null)
         {
             var desc = frame.Description;
-            desc.MipLevels = (uint)_level + 1;
+            desc.MipLevels = (uint)_coarsest + 1;
             desc.ArraySize = 1;
             desc.Usage = ResourceUsage.Default;
             desc.BindFlags = BindFlags.RenderTarget | BindFlags.ShaderResource;
@@ -118,39 +132,9 @@ internal sealed class ScreenCapture : IDisposable
             desc.MiscFlags = ResourceOptionFlags.GenerateMips;
             _mips = _device.CreateTexture2D(desc);
             _mipsView = _device.CreateShaderResourceView(_mips);
-
-            desc.Width = (uint)Width;
-            desc.Height = (uint)Height;
-            desc.MipLevels = 1;
-            desc.Usage = ResourceUsage.Staging;
-            desc.BindFlags = BindFlags.None;
-            desc.CPUAccessFlags = CpuAccessFlags.Read;
-            desc.MiscFlags = ResourceOptionFlags.None;
-            _staging = _device.CreateTexture2D(desc);
         }
         _context.CopySubresourceRegion(_mips, 0, 0, 0, 0, frame, 0);
         _context.GenerateMips(_mipsView!);
-        _context.CopySubresourceRegion(_staging!, 0, 0, 0, 0, _mips, (uint)_level);
-    }
-
-    private float[] ReadBack()
-    {
-        var map = _context.Map(_staging!, 0, MapMode.Read);
-        try
-        {
-            for (int y = 0; y < Height; y++)
-            {
-                Marshal.Copy(map.DataPointer + y * (int)map.RowPitch, _row, 0, _row.Length);
-                for (int x = 0; x < Width; x++)
-                for (int c = 0; c < 3; c++)
-                    _pixels[(y * Width + x) * 3 + c] = _row[x * 4 + c];
-            }
-        }
-        finally
-        {
-            _context.Unmap(_staging!, 0);
-        }
-        return _pixels;
     }
 
     public AmbientSurface CreateSurface(IntPtr window) =>
@@ -160,7 +144,7 @@ internal sealed class ScreenCapture : IDisposable
     {
         _mipsView?.Dispose();
         _mips?.Dispose();
-        _staging?.Dispose();
+        _picture?.Dispose();
         _duplication.Dispose();
         _context.Dispose();
         _device.Dispose();
@@ -172,14 +156,18 @@ internal sealed class ScreenCapture : IDisposable
 internal sealed class AmbientSurface : IDisposable
 {
     private readonly IDXGISwapChain1 _swapChain;
+    private readonly ID3D11Device _device;
     private readonly ID3D11DeviceContext _context;
-    private readonly ID3D11Texture2D _backBuffer;
+    private ID3D11RenderTargetView _target;
+    private int _width, _height;
 
     public AmbientSurface(
         IDXGIFactory2 factory, ID3D11Device device, ID3D11DeviceContext context,
         IntPtr window, int width, int height)
     {
+        _device = device;
         _context = context;
+        (_width, _height) = (width, height);
         _swapChain = factory.CreateSwapChainForHwnd(device, window, new SwapChainDescription1
         {
             Width = (uint)width,
@@ -192,18 +180,33 @@ internal sealed class AmbientSurface : IDisposable
             SwapEffect = SwapEffect.FlipSequential,
             AlphaMode = AlphaMode.Ignore,
         });
-        _backBuffer = _swapChain.GetBuffer<ID3D11Texture2D>(0);
+        _target = CreateTarget();
     }
 
-    public void Present(byte[] pixels, int stride)
+    private ID3D11RenderTargetView CreateTarget()
     {
-        _context.UpdateSubresource(pixels, _backBuffer, 0, (uint)stride, 0);
+        using var backBuffer = _swapChain.GetBuffer<ID3D11Texture2D>(0);
+        return _device.CreateRenderTargetView(backBuffer);
+    }
+
+    /// <summary>由 draw 画好内容后显示。</summary>
+    public void Present(int width, int height, Action<ID3D11RenderTargetView> draw)
+    {
+        if (width != _width || height != _height)
+        {
+            _target.Dispose(); // 还有引用时不能改变大小
+            _swapChain.ResizeBuffers(2, (uint)width, (uint)height, Format.B8G8R8A8_UNorm, SwapChainFlags.None)
+                .CheckError();
+            _target = CreateTarget();
+            (_width, _height) = (width, height);
+        }
+        draw(_target);
         _swapChain.Present(0, PresentFlags.None);
     }
 
     public void Dispose()
     {
-        _backBuffer.Dispose();
+        _target.Dispose();
         _swapChain.Dispose();
         _context.ClearState();
         _context.Flush(); // 延迟销毁的交换链需要 Flush 才会真正释放

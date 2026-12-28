@@ -44,9 +44,9 @@ NightScreenViewer（NSV）为多屏桌面而做。在主屏玩游戏、看电影
 
 ## 自动触发
 
-每个程序都可以有自己的模式，全屏时启动，或者一用到它就启动。离开程序，桌面随即恢复。
+每个程序都可以有自己的模式，全屏时和窗口使用时分别设置。离开程序，桌面随即恢复。
 
-<img src="docs/images/app-auto-zh.webp" alt="自动页：每个程序单独设置触发条件和模式" width="100%">
+<img src="docs/images/app-auto-zh.webp" alt="自动页：每个程序单独设置模式" width="100%">
 
 ## 软件界面
 

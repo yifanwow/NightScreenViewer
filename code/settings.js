@@ -4,7 +4,6 @@ const fs = require('fs');
 const EFFECTS = ['none', 'mirror', 'theater'];
 const LANGUAGES = ['system', 'zh', 'en'];
 const APP_MODES = ['dim', 'mirror', 'theater', 'off'];
-const TRIGGERS = ['fullscreen', 'focus'];
 
 const DEFAULT_HOTKEYS = {
   toggle: 'Ctrl+Alt+D',
@@ -31,12 +30,23 @@ function normalizeExe(value) {
   return name.endsWith('.exe') ? name : `${name}.exe`;
 }
 
+// 1.4.2 及以前，每个程序只有一个模式，trigger 为 focus 时不全屏也触发
+function migrateApp({ exe, trigger, mode, ...app }) {
+  if (app.fullscreen !== undefined || app.windowed !== undefined) return { exe, ...app };
+  return { exe, fullscreen: mode, windowed: trigger === 'focus' ? oneOf(mode, APP_MODES) : 'off' };
+}
+
 function normalizeApps(value) {
   const apps = new Map();
   for (const app of Array.isArray(value) ? value : []) {
     const exe = normalizeExe(app?.exe);
     if (exe && !apps.has(exe)) {
-      apps.set(exe, { exe, trigger: oneOf(app.trigger, TRIGGERS), mode: oneOf(app.mode, APP_MODES) });
+      const { fullscreen, windowed } = migrateApp(app);
+      apps.set(exe, {
+        exe,
+        fullscreen: oneOf(fullscreen, APP_MODES),
+        windowed: APP_MODES.includes(windowed) ? windowed : 'off'
+      });
     }
   }
   return [...apps.values()];

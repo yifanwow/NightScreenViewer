@@ -4,6 +4,12 @@
 
 ## English
 
+### 1.4.3 (12.28.26)
+- Mirror mode is much clearer at low blur: 0% shows a sharp reflection, and every step of the slider makes a difference √
+- Mirror and theater are drawn entirely on the graphics card: less CPU use than 1.4.2, with a clearer picture √
+- Each app has separate modes for full screen and for use in a window; existing settings are converted √
+- Clearer tray icon that follows the light or dark taskbar √
+
 ### 1.4.2 (12.27.26)
 - The dial adjusts the glow brightness in Mirror / Theater mode; sans-serif text on the touch strip √
 
@@ -86,6 +92,12 @@
 - Animation during the status change. √
 
 ## 中文
+
+### 1.4.3（12.28.26）
+- 镜像的低档模糊清晰很多：0% 能看清倒影，滑块每一格都有变化 √
+- 镜像和剧场全程由显卡绘制：画面更清晰，CPU 占用却比 1.4.2 更低 √
+- 每个程序可以分别设置全屏时和窗口使用时的模式；原有设置自动转换 √
+- 托盘图标更清晰，并跟随任务栏的深浅 √
 
 ### 1.4.2（12.27.26）
 - 镜像 / 剧场模式下，旋钮调整光效亮度；触摸条改用无衬线字体 √

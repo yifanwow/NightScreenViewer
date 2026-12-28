@@ -20,7 +20,7 @@ test('normalize clamps and rejects bad values', () => {
     opacity: 250,
     fadeMs: 'fast',
     effect: 'disco',
-    apps: [{ exe: 'C:\\Games\\Game.EXE' }, { exe: 'game' }, { exe: 'vlc.exe', trigger: 'focus' }, null, {}],
+    apps: [{ exe: 'C:\\Games\\Game.EXE' }, { exe: 'game' }, { exe: 'vlc.exe', fullscreen: 'theater', windowed: 'x' }, null, {}],
     displays: { a: { enabled: false, opacity: null }, b: { opacity: -5 }, c: 'x' },
     hotkeys: { toggle: '', auto: 5 }
   });
@@ -28,8 +28,8 @@ test('normalize clamps and rejects bad values', () => {
   assert.equal(result.fadeMs, 600);
   assert.equal(result.effect, 'none');
   assert.deepEqual(result.apps, [
-    { exe: 'game.exe', trigger: 'fullscreen', mode: 'dim' },
-    { exe: 'vlc.exe', trigger: 'focus', mode: 'dim' }
+    { exe: 'game.exe', fullscreen: 'dim', windowed: 'off' },
+    { exe: 'vlc.exe', fullscreen: 'theater', windowed: 'off' }
   ]);
   assert.deepEqual(result.displays, { a: { enabled: false, opacity: null }, b: { enabled: true, opacity: 0 } });
   assert.equal(result.hotkeys.toggle, '');
@@ -40,11 +40,27 @@ test('settings from 1.1 are migrated', () => {
   const old = { effect: 'mirror', apps: [{ exe: 'a.exe', trigger: 'focus' }] };
   const include = normalize({ ...old, ruleMode: 'include' });
   assert.equal(include.autoFullscreen, false);
-  assert.deepEqual(include.apps, [{ exe: 'a.exe', trigger: 'focus', mode: 'mirror' }]);
+  assert.deepEqual(include.apps, [{ exe: 'a.exe', fullscreen: 'mirror', windowed: 'mirror' }]);
   const exclude = normalize({ ...old, ruleMode: 'exclude' });
   assert.equal(exclude.autoFullscreen, true);
-  assert.equal(exclude.apps[0].mode, 'off');
+  assert.deepEqual(exclude.apps, [{ exe: 'a.exe', fullscreen: 'off', windowed: 'off' }]);
   assert.deepEqual(normalize({ ...old, ruleMode: 'all' }).apps, []);
+});
+
+test('apps with a single mode (up to 1.4.2) keep behaving the same', () => {
+  const { apps } = normalize({
+    apps: [
+      { exe: 'player.exe', trigger: 'fullscreen', mode: 'theater' },
+      { exe: 'editor.exe', trigger: 'focus', mode: 'dim' },
+      { exe: 'chat.exe', trigger: 'focus', mode: 'off' }
+    ]
+  });
+  assert.deepEqual(apps, [
+    { exe: 'player.exe', fullscreen: 'theater', windowed: 'off' },
+    { exe: 'editor.exe', fullscreen: 'dim', windowed: 'dim' },
+    { exe: 'chat.exe', fullscreen: 'off', windowed: 'off' }
+  ]);
+  assert.deepEqual(normalize({ apps }).apps, apps);
 });
 
 test('both languages define the same texts', () => {

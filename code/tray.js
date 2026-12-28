@@ -1,8 +1,12 @@
-const { Tray, Menu } = require('electron');
+const { Tray, Menu, nativeTheme } = require('electron');
 const path = require('path');
 
 function createTray({ show, toggleWindow, setDimming, setAuto, quit }) {
-  const tray = new Tray(path.join(__dirname, 'IMG/logo/logo2.ico'));
+  // 任务栏的深浅和应用的深浅是两个独立的系统设置，这里跟随任务栏
+  const icon = () =>
+    path.join(__dirname, `IMG/logo/tray-${nativeTheme.shouldUseDarkColorsForSystemIntegratedUI ? 'dark' : 'light'}.ico`);
+  const tray = new Tray(icon());
+  nativeTheme.on('updated', () => tray.setImage(icon()));
   let shown = '';
 
   tray.setToolTip('Night Screen Viewer');

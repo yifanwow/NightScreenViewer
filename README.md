@@ -51,10 +51,10 @@ Mirror and Theater light up the screens directly left and right of the main one.
 
 ## Starts by itself · 自动触发
 
-Give each app its own mode, and choose whether it starts in full screen or as soon as the app is in use. Leave the app and your desktop returns.<br>
-每个程序都可以有自己的模式，全屏时启动，或者一用到它就启动。离开程序，桌面随即恢复。
+Give each app its own modes: one for full screen, and one for when you use it in a window. Leave the app and your desktop returns.<br>
+每个程序都可以有自己的模式，全屏时和窗口使用时分别设置。离开程序，桌面随即恢复。
 
-<img src="docs/images/app-auto-en.webp" alt="Auto page: each app has its own trigger and mode" width="100%">
+<img src="docs/images/app-auto-en.webp" alt="Auto page: each app has its own modes" width="100%">
 
 ## A look inside · 软件界面
 
