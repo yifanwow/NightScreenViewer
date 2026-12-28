@@ -75,7 +75,7 @@ NightScreenViewer（NSV）为多屏桌面而做。在主屏玩游戏、看电影
 
 <img src="docs/images/stream-deck.webp" alt="变暗、镜像、剧场三个按键图标，镜像为开启状态" width="100%">
 
-三种模式各有一个按键。在 Stream Deck + 上，旋钮调整变暗程度，镜像和剧场时调整光效亮度，按下则开关调暗。NSV 没有运行时，会自动在托盘启动。
+三种模式各有一个按键；另有一个合并按键，短按开关剧场，长按开关镜像。在 Stream Deck + 上，旋钮调整变暗程度，镜像和剧场时调整光效亮度，按下则开关调暗。NSV 没有运行时，会自动在托盘启动。
 
 先运行一次 NSV，再从[发布页](https://github.com/yifanwow/NightScreenViewer/releases/latest)下载 `.streamDeckPlugin` 文件，双击安装。
 

@@ -20,6 +20,8 @@ static class NsvPlugin
 {
     const string Prefix = "com.yifanovo.nightscreenviewer.";
     const string DialAction = Prefix + "dial";
+    const string GlowAction = Prefix + "glow"; // 短按剧场，长按镜像
+    const int LongPressMs = 500;
     const int StepPerTick = 2; // 旋钮每转一格改变的百分比
 
     static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
@@ -30,6 +32,7 @@ static class NsvPlugin
     static string mode; // dim / mirror / theater，null = 都没开
     static int opacity;
     static int? brightness; // 镜像 / 剧场的光效亮度，1.4.0 的 NSV 不提供
+    static readonly Dictionary<string, Timer> Presses = new Dictionary<string, Timer>(); // 按着、还没到长按时间的合并按钮
     static volatile string lastUsed; // 最近操作的按键，启动失败时在它上面显示警告
 
     static int Main(string[] args)
@@ -67,10 +70,15 @@ static class NsvPlugin
                 break;
             case "willDisappear":
                 lock (Gate) Keys.Remove(context);
+                EndPress(context);
                 break;
             case "keyDown":
                 lastUsed = context;
-                App.Command(Message("toggle", "mode", action.Substring(Prefix.Length)));
+                if (action == GlowAction) BeginPress(context);
+                else App.Command(Message("toggle", "mode", action.Substring(Prefix.Length)));
+                break;
+            case "keyUp":
+                if (action == GlowAction && EndPress(context)) App.Command(Message("toggle", "mode", "theater"));
                 break;
             case "dialDown":
                 lastUsed = context;
@@ -84,6 +92,29 @@ static class NsvPlugin
                 // 没开遮罩时往回转没有意义，不为它启动程序
                 if (delta > 0 || App.Connected) App.Command(Message("adjust", "delta", delta));
                 break;
+        }
+    }
+
+    // 到了长按时间立刻切换镜像，不等松手
+    static void BeginPress(string context)
+    {
+        EndPress(context);
+        lock (Presses)
+            Presses[context] = new Timer(delegate
+            {
+                if (EndPress(context)) App.Command(Message("toggle", "mode", "mirror"));
+            }, null, LongPressMs, Timeout.Infinite);
+    }
+
+    // 松手和到时间谁先到谁生效：只有第一个返回 true
+    static bool EndPress(string context)
+    {
+        lock (Presses)
+        {
+            Timer timer;
+            if (!Presses.TryGetValue(context, out timer)) return false;
+            timer.Dispose();
+            return Presses.Remove(context);
         }
     }
 
@@ -106,6 +137,13 @@ static class NsvPlugin
     static void Show(string context)
     {
         string action = Keys[context];
+        if (action == GlowAction)
+        {
+            string image = mode == "theater" || mode == "mirror" ? mode : "off";
+            SendTo(context, "setImage", new Dictionary<string, object> {
+                { "image", TouchStrip.DataUri(File.ReadAllBytes(Path.Combine(TouchStrip.Images, "glow-" + image + "@2x.png"))) } });
+            return;
+        }
         if (action != DialAction)
         {
             bool on = action == Prefix + mode;
@@ -160,7 +198,7 @@ static class NsvPlugin
 // 触摸条上旋钮对应的一格（200 x 100）。内置布局的文字不能选字体，所以整格自己画成图片。
 static class TouchStrip
 {
-    static readonly string Images = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "images");
+    public static readonly string Images = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "images");
     static readonly Font NameFont = new Font("Microsoft YaHei UI", 17, FontStyle.Regular, GraphicsUnit.Pixel);
     static readonly Font ValueFont = new Font("Microsoft YaHei UI", 30, FontStyle.Bold, GraphicsUnit.Pixel);
     static readonly Color White = Color.FromArgb(255, 254, 249);
@@ -184,9 +222,11 @@ static class TouchStrip
             Bar(g, 100, Color.FromArgb(50, White));
             if (percent > 0) Bar(g, percent, White);
             bitmap.Save(stream, ImageFormat.Png);
-            return "data:image/png;base64," + Convert.ToBase64String(stream.ToArray());
+            return DataUri(stream.ToArray());
         }
     }
+
+    public static string DataUri(byte[] png) { return "data:image/png;base64," + Convert.ToBase64String(png); }
 
     static void Bar(Graphics g, int percent, Color color)
     {
@@ -279,7 +319,9 @@ class Nsv
         try
         {
             var info = json.Deserialize<Dictionary<string, object>>(File.ReadAllText(ControlFile));
-            using (Process.Start(new ProcessStartInfo((string)info["exe"], "--hidden") { UseShellExecute = true })) { }
+            string exe = (string)info["exe"];
+            // 不指定工作目录的话它会占用插件的文件夹，Stream Deck 就无法更新插件
+            using (Process.Start(new ProcessStartInfo(exe, "--hidden") { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe) })) { }
         }
         catch (Exception) { return false; } // 没安装过、已经移走，或文件损坏：按钮上显示警告
         for (var clock = Stopwatch.StartNew(); clock.ElapsedMilliseconds < LaunchTimeoutMs; Thread.Sleep(150))

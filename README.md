@@ -84,8 +84,8 @@ All of them can be changed or disabled in the settings.<br>
 
 <img src="docs/images/stream-deck.webp" alt="Stream Deck key icons for Dim, Mirror and Theater, with Mirror on" width="100%">
 
-One key per mode. On Stream Deck +, the dial sets the dimming level, or the glow brightness in Mirror and Theater, and a press turns dimming on or off. If NSV is not running, it starts in the tray.<br>
-三种模式各有一个按键。在 Stream Deck + 上，旋钮调整变暗程度，镜像和剧场时调整光效亮度，按下则开关调暗。NSV 没有运行时，会自动在托盘启动。
+One key per mode, plus a combined key: short press for Theater, long press for Mirror. On Stream Deck +, the dial sets the dimming level, or the glow brightness in Mirror and Theater, and a press turns dimming on or off. If NSV is not running, it starts in the tray.<br>
+三种模式各有一个按键；另有一个合并按键，短按开关剧场，长按开关镜像。在 Stream Deck + 上，旋钮调整变暗程度，镜像和剧场时调整光效亮度，按下则开关调暗。NSV 没有运行时，会自动在托盘启动。
 
 Run NSV once, then download the `.streamDeckPlugin` file from [Releases](https://github.com/yifanwow/NightScreenViewer/releases/latest) and double-click it.<br>
 先运行一次 NSV，再从[发布页](https://github.com/yifanwow/NightScreenViewer/releases/latest)下载 `.streamDeckPlugin` 文件，双击安装。

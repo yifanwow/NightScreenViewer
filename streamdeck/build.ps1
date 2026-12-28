@@ -47,19 +47,28 @@ function Add-Theater($p) {
     foreach ($y in 400, 600) { Add-Line $p 40 $y 100 $y; Add-Line $p 900 $y 960 $y }
     Add-Line $p 0 500 100 500; Add-Line $p 900 500 1000 500
 }
-function Save-Icon($file, $px, $draw, $fit, $width, $alpha) {
+# Each part: draw function, center x, center y, scale, line width, alpha
+function Save-Parts($file, $px, $parts) {
     $bmp = New-Object System.Drawing.Bitmap $px, $px
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.SmoothingMode = 'AntiAlias'; $g.PixelOffsetMode = 'HighQuality'
     $g.ScaleTransform($px / 1000, $px / 1000)
-    $g.TranslateTransform(500 * (1 - $fit), 500 * (1 - $fit)); $g.ScaleTransform($fit, $fit)
-    $path = New-Object System.Drawing.Drawing2D.GraphicsPath
-    & $draw $path
-    $pen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb($alpha, 255, 254, 249)), $width
-    $pen.StartCap = 'Round'; $pen.EndCap = 'Round'; $pen.LineJoin = 'Round'
-    $g.DrawPath($pen, $path)
+    foreach ($part in $parts) {
+        $draw, $cx, $cy, $fit, $width, $alpha = $part
+        $saved = $g.Save()
+        $g.TranslateTransform($cx - 500 * $fit, $cy - 500 * $fit); $g.ScaleTransform($fit, $fit)
+        $path = New-Object System.Drawing.Drawing2D.GraphicsPath
+        & $draw $path
+        $pen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb($alpha, 255, 254, 249)), $width
+        $pen.StartCap = 'Round'; $pen.EndCap = 'Round'; $pen.LineJoin = 'Round'
+        $g.DrawPath($pen, $path)
+        $pen.Dispose(); $path.Dispose(); $g.Restore($saved)
+    }
     $bmp.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
-    $pen.Dispose(); $path.Dispose(); $g.Dispose(); $bmp.Dispose()
+    $g.Dispose(); $bmp.Dispose()
+}
+function Save-Icon($file, $px, $draw, $fit, $width, $alpha) {
+    Save-Parts $file $px (, @($draw, 500, 500, $fit, $width, $alpha))
 }
 foreach ($k in 1, 2) {
     $suffix = if ($k -eq 2) { '@2x' } else { '' }
@@ -69,6 +78,11 @@ foreach ($k in 1, 2) {
         Save-Icon "$out\images\$m-off$suffix.png" (72 * $k) $draw 0.50 50 110
         Save-Icon "$out\images\$m-list$suffix.png" (20 * $k) $draw 0.92 76 255
     }
+    # Theater and mirror on one key: the active one is large
+    $px = 72 * $k
+    Save-Parts "$out\images\glow-off$suffix.png" $px @(@('Add-Theater', 350, 360, 0.36, 66, 110), @('Add-Mirror', 670, 650, 0.32, 70, 110))
+    Save-Parts "$out\images\glow-theater$suffix.png" $px @(@('Add-Theater', 420, 400, 0.56, 58, 255), @('Add-Mirror', 750, 740, 0.24, 80, 110))
+    Save-Parts "$out\images\glow-mirror$suffix.png" $px @(@('Add-Theater', 260, 260, 0.27, 76, 110), @('Add-Mirror', 580, 600, 0.52, 60, 255))
     Save-Icon "$out\images\plugin$suffix.png" (256 * $k) 'Add-Dim' 0.8 60 255
 }
 

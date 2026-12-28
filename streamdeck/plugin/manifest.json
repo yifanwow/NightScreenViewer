@@ -4,7 +4,7 @@
   "Name": "Night Screen Viewer",
   "Description": "用旋钮和按钮控制 NightScreenViewer：遮罩深浅，遮罩 / 镜像 / 剧场模式",
   "Author": "Yifan Yu",
-  "Version": "1.1.0.0",
+  "Version": "1.2.0.0",
   "Icon": "images/plugin",
   "Category": "Night Screen Viewer",
   "CategoryIcon": "images/dim-list",
@@ -103,6 +103,22 @@
         {
           "Image": "images/theater-on",
           "Name": "开"
+        }
+      ]
+    },
+    {
+      "UUID": "com.yifanovo.nightscreenviewer.glow",
+      "Name": "剧场 / 镜像",
+      "Tooltip": "短按开启 / 关闭剧场，长按开启 / 关闭镜像",
+      "Icon": "images/theater-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "images/glow-off"
         }
       ]
     }
